@@ -126,8 +126,25 @@ class EssensplanerPanel extends HTMLElement {
           name,
           initial: name.trim().charAt(0).toUpperCase() || "?",
           color: palette[idx % palette.length],
+          picture: stateObj.attributes?.entity_picture || null,
         };
       });
+  }
+
+  _createPersonBadge(p) {
+    const b = document.createElement("span");
+    b.className = "person-badge";
+    b.style.background = p.color;
+    b.title = p.name;
+    if (p.picture) {
+      const img = document.createElement("img");
+      img.src = p.picture;
+      img.alt = p.name;
+      b.appendChild(img);
+    } else {
+      b.textContent = p.initial;
+    }
+    return b;
   }
 
   _renderPersonFilter() {
@@ -271,13 +288,26 @@ class EssensplanerPanel extends HTMLElement {
     await this._loadMeals();
   }
 
-  async _moveOrSwapMeal(srcDate, srcSlot, srcMeal, dstDate, dstSlot, dstMeal) {
+  async _moveOrSwapMeal(srcDate, srcSlot, srcMeal, dstDate, dstSlot, dstMeal, extraIdx = undefined) {
     if (!this._hass) return;
     if (!srcDate || !srcSlot) {
       await this._saveMeal(dstDate, dstSlot, srcMeal);
       return;
     }
     if (srcDate === dstDate && srcSlot === dstSlot) return;
+
+    if (extraIdx !== undefined) {
+      const srcExtras = [...(this._meals[srcDate]?.[`${srcSlot}_extra`] || [])];
+      srcExtras.splice(extraIdx, 1);
+      await this._hass.callWS({
+        type: "nextplate/set_extra_meals",
+        date: srcDate,
+        slot: srcSlot,
+        extras: srcExtras,
+      });
+      await this._saveMeal(dstDate, dstSlot, srcMeal);
+      return;
+    }
 
     await this._hass.callService("nextplate", "set_meal", {
       date: dstDate,
@@ -823,6 +853,13 @@ class EssensplanerPanel extends HTMLElement {
           display: inline-flex;
           align-items: center;
           justify-content: center;
+          overflow: hidden;
+        }
+        .person-badge img {
+          width: 100%;
+          height: 100%;
+          object-fit: cover;
+          display: block;
         }
         .person-btn {
           background: transparent;
@@ -1359,7 +1396,14 @@ class EssensplanerPanel extends HTMLElement {
           const val = extraInput.value.trim();
           if (val) {
             this._addToHistory(val);
-            this._setExtraMeals(dateStr, slot, [...extraMeals, { meal: val, persons: [] }]);
+            const used = new Set([
+              ...assignedPersons,
+              ...extraMeals.flatMap((x) => x.persons || []),
+            ]);
+            const remaining = this._getPersons()
+              .map((p) => p.id)
+              .filter((id) => !used.has(id));
+            this._setExtraMeals(dateStr, slot, [...extraMeals, { meal: val, persons: remaining }]);
           } else {
             extraRow.remove();
           }
@@ -1400,9 +1444,9 @@ class EssensplanerPanel extends HTMLElement {
       e.preventDefault();
       wrapper.classList.remove("drag-over");
       if (!this._dragData) return;
-      const { dateStr: srcDate, slot: srcSlot, meal: srcMeal } = this._dragData;
+      const { dateStr: srcDate, slot: srcSlot, meal: srcMeal, extraIdx } = this._dragData;
       this._dragData = null;
-      this._moveOrSwapMeal(srcDate, srcSlot, srcMeal, dateStr, slot, value);
+      this._moveOrSwapMeal(srcDate, srcSlot, srcMeal, dateStr, slot, value, extraIdx);
     });
 
     let lastSaved = value;
@@ -1490,12 +1534,7 @@ class EssensplanerPanel extends HTMLElement {
         for (const pid of assignedPersons) {
           const p = persons.find((x) => x.id === pid);
           if (!p) continue;
-          const b = document.createElement("span");
-          b.className = "person-badge";
-          b.style.background = p.color;
-          b.title = p.name;
-          b.textContent = p.initial;
-          badges.appendChild(b);
+          badges.appendChild(this._createPersonBadge(p));
         }
         chip.appendChild(badges);
       }
@@ -1530,7 +1569,10 @@ class EssensplanerPanel extends HTMLElement {
             const isSel = assignedPersons.includes(p.id);
             const opt = document.createElement("button");
             opt.className = `person-option${isSel ? " selected" : ""}`;
-            opt.innerHTML = `<span class="person-badge" style="background:${p.color}">${p.initial}</span><span>${p.name}</span>`;
+            opt.appendChild(this._createPersonBadge(p));
+            const nameSpan = document.createElement("span");
+            nameSpan.textContent = p.name;
+            opt.appendChild(nameSpan);
             opt.addEventListener("click", () => {
               const next = isSel
                 ? assignedPersons.filter((x) => x !== p.id)
@@ -1577,6 +1619,27 @@ class EssensplanerPanel extends HTMLElement {
 
       const exChip = document.createElement("div");
       exChip.className = "meal-chip";
+      exChip.draggable = true;
+      exChip.title = "Ziehen zum Verschieben oder klicken zum Bearbeiten";
+
+      const exHandle = document.createElement("span");
+      exHandle.className = "drag-handle";
+      exHandle.textContent = "⋮⋮";
+      exChip.appendChild(exHandle);
+
+      exChip.addEventListener("dragstart", (e) => {
+        this._dragData = { dateStr, slot, meal: extra.meal, extraIdx: idx };
+        exChip.classList.add("dragging");
+        e.dataTransfer.effectAllowed = "move";
+        e.dataTransfer.setData("text/plain", extra.meal);
+      });
+      exChip.addEventListener("dragend", () => {
+        exChip.classList.remove("dragging");
+        this._dragData = null;
+        this.shadowRoot.querySelectorAll(".slot.drag-over").forEach((el) => {
+          el.classList.remove("drag-over");
+        });
+      });
       const persons = this._getPersons();
       const exPersons = extra.persons || [];
       if (this._selectedPerson && exPersons.length > 0 && !exPersons.includes(this._selectedPerson)) {
@@ -1625,12 +1688,7 @@ class EssensplanerPanel extends HTMLElement {
         for (const pid of exPersons) {
           const p = persons.find((x) => x.id === pid);
           if (!p) continue;
-          const b = document.createElement("span");
-          b.className = "person-badge";
-          b.style.background = p.color;
-          b.title = p.name;
-          b.textContent = p.initial;
-          badges.appendChild(b);
+          badges.appendChild(this._createPersonBadge(p));
         }
         exChip.appendChild(badges);
       }
@@ -1649,7 +1707,10 @@ class EssensplanerPanel extends HTMLElement {
             const isSel = exPersons.includes(p.id);
             const opt = document.createElement("button");
             opt.className = `person-option${isSel ? " selected" : ""}`;
-            opt.innerHTML = `<span class="person-badge" style="background:${p.color}">${p.initial}</span><span>${p.name}</span>`;
+            opt.appendChild(this._createPersonBadge(p));
+            const nameSpan = document.createElement("span");
+            nameSpan.textContent = p.name;
+            opt.appendChild(nameSpan);
             opt.addEventListener("click", () => {
               const nextPersons = isSel ? exPersons.filter((x) => x !== p.id) : [...exPersons, p.id];
               const next = [...extraMeals];

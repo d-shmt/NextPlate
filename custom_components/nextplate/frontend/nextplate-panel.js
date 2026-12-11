@@ -9,6 +9,7 @@ class EssensplanerPanel extends HTMLElement {
     this._historyOpen = false;
     this._statsOpen = false;
     this._selectedPerson = "";
+    this._pendingExtra = null;
     this._rendered = false;
   }
 
@@ -171,6 +172,15 @@ class EssensplanerPanel extends HTMLElement {
       persons,
     });
     await this._loadMeals();
+    if (persons.length > 0) {
+      const extras = this._meals[dateStr]?.[`${slot}_extra`] || [];
+      const used = new Set([...persons, ...extras.flatMap((x) => x.persons || [])]);
+      const remaining = this._getPersons().map((p) => p.id).filter((id) => !used.has(id));
+      if (remaining.length > 0) {
+        this._pendingExtra = { dateStr, slot, persons: remaining };
+        this._renderDays();
+      }
+    }
   }
 
   async _setExtraMeals(dateStr, slot, extras) {
@@ -1369,52 +1379,6 @@ class EssensplanerPanel extends HTMLElement {
     labelEl.className = "slot-label";
     labelEl.innerHTML = `<span>${label}</span>`;
 
-    if (value.trim() && (assignedPersons.length === 1 || extraMeals.length > 0)) {
-      const addBtn = document.createElement("button");
-      addBtn.className = "add-extra-btn";
-      addBtn.title = "Weitere Mahlzeit für andere Person hinzufügen";
-      addBtn.textContent = "+";
-      addBtn.addEventListener("click", () => {
-        const extraRow = document.createElement("div");
-        extraRow.className = "input-row";
-        const extraInput = document.createElement("input");
-        extraInput.type = "text";
-        extraInput.setAttribute("list", "meal-suggestions");
-        extraInput.placeholder = "Weitere Mahlzeit…";
-        let saved = false;
-        const commitExtra = () => {
-          if (saved) return;
-          saved = true;
-          const val = extraInput.value.trim();
-          if (val) {
-            this._addToHistory(val);
-            const used = new Set([
-              ...assignedPersons,
-              ...extraMeals.flatMap((x) => x.persons || []),
-            ]);
-            const remaining = this._getPersons()
-              .map((p) => p.id)
-              .filter((id) => !used.has(id));
-            this._setExtraMeals(dateStr, slot, [...extraMeals, { meal: val, persons: remaining }]);
-          } else {
-            extraRow.remove();
-          }
-        };
-        extraInput.addEventListener("keydown", (e) => {
-          if (e.key === "Enter") extraInput.blur();
-          else if (e.key === "Escape") {
-            extraInput.value = "";
-            extraInput.blur();
-          }
-        });
-        extraInput.addEventListener("blur", commitExtra);
-        extraRow.appendChild(extraInput);
-        wrapper.appendChild(extraRow);
-        requestAnimationFrame(() => extraInput.focus());
-      });
-      labelEl.appendChild(addBtn);
-    }
-
     const row = document.createElement("div");
     row.className = "input-row";
 
@@ -1732,6 +1696,46 @@ class EssensplanerPanel extends HTMLElement {
       exRow.appendChild(exDel);
       wrapper.appendChild(exRow);
     });
+
+    if (this._pendingExtra && this._pendingExtra.dateStr === dateStr && this._pendingExtra.slot === slot) {
+      const pendingPersons = this._pendingExtra.persons;
+      this._pendingExtra = null;
+      const persons = this._getPersons();
+      const names = pendingPersons
+        .map((pid) => persons.find((p) => p.id === pid)?.name)
+        .filter(Boolean)
+        .join(", ");
+
+      const extraRow = document.createElement("div");
+      extraRow.className = "input-row";
+      const extraInput = document.createElement("input");
+      extraInput.type = "text";
+      extraInput.setAttribute("list", "meal-suggestions");
+      extraInput.placeholder = names ? `Mahlzeit für ${names}…` : "Weitere Mahlzeit…";
+      let saved = false;
+      const commitExtra = () => {
+        if (saved) return;
+        saved = true;
+        const val = extraInput.value.trim();
+        if (val) {
+          this._addToHistory(val);
+          this._setExtraMeals(dateStr, slot, [...extraMeals, { meal: val, persons: pendingPersons }]);
+        } else {
+          extraRow.remove();
+        }
+      };
+      extraInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") extraInput.blur();
+        else if (e.key === "Escape") {
+          extraInput.value = "";
+          extraInput.blur();
+        }
+      });
+      extraInput.addEventListener("blur", commitExtra);
+      extraRow.appendChild(extraInput);
+      wrapper.appendChild(extraRow);
+      requestAnimationFrame(() => extraInput.focus());
+    }
 
     return wrapper;
   }

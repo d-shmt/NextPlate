@@ -81,6 +81,15 @@ class EssensplanerCalendarEntity(CalendarEntity):
         current_day: date = dt_util.as_local(start_dt).date()
         last_day: date = dt_util.as_local(end_dt).date()
 
+        def format_summary(label: str, meal_name: str, person_ids: list[str]) -> str:
+            if not person_ids or not self.hass:
+                return f"{label}: {meal_name}"
+            names = []
+            for pid in person_ids:
+                st = self.hass.states.get(pid)
+                names.append(st.attributes.get("friendly_name", pid.replace("person.", "")) if st else pid.replace("person.", ""))
+            return f"{label}: {meal_name} ({', '.join(names)})"
+
         events: list[CalendarEvent] = []
         while current_day <= last_day:
             day_meals = self._store.get_day(current_day)
@@ -88,23 +97,36 @@ class EssensplanerCalendarEntity(CalendarEntity):
                 (SLOT_MITTAG, MITTAG_START, MITTAG_END, "Mittag"),
                 (SLOT_ABEND, ABEND_START, ABEND_END, "Abend"),
             ):
-                meal = day_meals.get(slot)
-                if not meal:
-                    continue
                 ev_start = datetime.combine(
                     current_day, time(*start_hm), tzinfo=tz
                 )
                 ev_end = datetime.combine(
                     current_day, time(*end_hm), tzinfo=tz
                 )
-                if ev_end > start_dt and ev_start < end_dt:
+                if not (ev_end > start_dt and ev_start < end_dt):
+                    continue
+
+                meal = day_meals.get(slot)
+                if meal:
+                    persons = day_meals.get(f"{slot}_persons", [])
                     events.append(
                         CalendarEvent(
                             start=ev_start,
                             end=ev_end,
-                            summary=f"{label}: {meal}",
+                            summary=format_summary(label, meal, persons),
                         )
                     )
+
+                for extra in day_meals.get(f"{slot}_extra", []):
+                    ex_meal = (extra.get("meal") or "").strip()
+                    if ex_meal:
+                        events.append(
+                            CalendarEvent(
+                                start=ev_start,
+                                end=ev_end,
+                                summary=format_summary(label, ex_meal, extra.get("persons", [])),
+                            )
+                        )
             current_day += timedelta(days=1)
 
         return events

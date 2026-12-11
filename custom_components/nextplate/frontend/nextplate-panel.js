@@ -4,7 +4,7 @@ class EssensplanerPanel extends HTMLElement {
     this.attachShadow({ mode: "open" });
     this._hass = null;
     this._meals = {};
-    this._startDate = this._getMondayOfWeek(this._getToday());
+    this._startDate = this._addDays(this._getToday(), -1);
     this._dragData = null;
     this._historyOpen = false;
     this._statsOpen = false;
@@ -985,7 +985,7 @@ class EssensplanerPanel extends HTMLElement {
       this._renderDays();
     });
     this.shadowRoot.getElementById("today-btn").addEventListener("click", () => {
-      this._startDate = this._getMondayOfWeek(this._getToday());
+      this._startDate = this._addDays(this._getToday(), -1);
       this._renderDays();
     });
     this.shadowRoot.getElementById("next-week").addEventListener("click", () => {
@@ -1329,7 +1329,7 @@ class EssensplanerPanel extends HTMLElement {
   _renderDays() {
     const kwBadge = this.shadowRoot.getElementById("kw-badge");
     if (kwBadge) {
-      kwBadge.textContent = `KW ${this._getIsoWeek(this._startDate)}`;
+      kwBadge.textContent = `KW ${this._getIsoWeek(this._addDays(this._startDate, 1))}`;
     }
 
     const grid = this.shadowRoot.getElementById("days-grid");

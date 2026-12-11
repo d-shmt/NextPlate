@@ -7,6 +7,7 @@ class EssensplanerPanel extends HTMLElement {
     this._startDate = this._getMondayOfWeek(this._getToday());
     this._dragData = null;
     this._historyOpen = false;
+    this._statsOpen = false;
     this._rendered = false;
   }
 
@@ -102,6 +103,9 @@ class EssensplanerPanel extends HTMLElement {
       this._syncHistoryFromMeals();
       this._renderSuggestions();
       this._renderDays();
+      if (this._statsOpen) {
+        this._renderStats();
+      }
     } catch (err) {
       console.error("Essensplaner: Fehler beim Laden", err);
     }
@@ -617,6 +621,111 @@ class EssensplanerPanel extends HTMLElement {
         :host([light]) .history-empty {
           color: var(--secondary-text-color, #666);
         }
+        .icon-btn.active {
+          background: rgba(255, 255, 255, 0.34);
+          box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.45);
+        }
+        .stats-view {
+          display: none;
+          flex-direction: column;
+          gap: 20px;
+        }
+        .stats-view.open {
+          display: flex;
+        }
+        .stats-header {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          flex-wrap: wrap;
+          gap: 12px;
+        }
+        .stats-header h2 {
+          margin: 0;
+          font-size: 20px;
+          font-weight: 500;
+        }
+        .stats-kpis {
+          display: grid;
+          grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+          gap: 12px;
+        }
+        .kpi-card {
+          background: var(--card-background-color, #1c1c1c);
+          border: 1px solid var(--divider-color, rgba(255, 255, 255, 0.12));
+          border-radius: 12px;
+          padding: 14px 16px;
+          display: flex;
+          flex-direction: column;
+          gap: 4px;
+        }
+        .kpi-label {
+          font-size: 11px;
+          text-transform: uppercase;
+          letter-spacing: 0.05em;
+          color: var(--secondary-text-color, #aaa);
+        }
+        .kpi-value {
+          font-size: 26px;
+          font-weight: 600;
+          color: var(--primary-color, #03a9f4);
+          line-height: 1.15;
+        }
+        .kpi-sub {
+          font-size: 12px;
+          color: var(--secondary-text-color, #aaa);
+        }
+        .stats-sections {
+          display: grid;
+          grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+          gap: 16px;
+        }
+        .stats-card {
+          background: var(--card-background-color, #1c1c1c);
+          border: 1px solid var(--divider-color, rgba(255, 255, 255, 0.12));
+          border-radius: 12px;
+          padding: 16px;
+          display: flex;
+          flex-direction: column;
+          gap: 12px;
+        }
+        .stats-card h3 {
+          margin: 0;
+          font-size: 14px;
+          font-weight: 600;
+          text-transform: uppercase;
+          letter-spacing: 0.04em;
+          color: var(--secondary-text-color, #aaa);
+        }
+        .bar-row {
+          display: grid;
+          grid-template-columns: minmax(90px, 1.2fr) 2fr auto;
+          align-items: center;
+          gap: 10px;
+          font-size: 13px;
+        }
+        .bar-label {
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
+        .bar-track {
+          height: 10px;
+          border-radius: 999px;
+          background: var(--secondary-background-color, rgba(255, 255, 255, 0.08));
+          overflow: hidden;
+        }
+        .bar-fill {
+          height: 100%;
+          border-radius: 999px;
+          background: var(--primary-color, #03a9f4);
+        }
+        .bar-val {
+          font-variant-numeric: tabular-nums;
+          color: var(--secondary-text-color, #aaa);
+          font-size: 12px;
+          white-space: nowrap;
+        }
       </style>
       <div class="toolbar">
         <div class="title-group">
@@ -640,10 +749,16 @@ class EssensplanerPanel extends HTMLElement {
               <path d="M19 3h-4.18C14.4 1.84 13.3 1 12 1s-2.4.84-2.82 2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 0c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1zm2 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z"/>
             </svg>
           </button>
+          <button id="stats-btn" class="icon-btn" title="Statistik" aria-label="Statistik">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M5 9.2h3V19H5V9.2zM10.6 5h2.8v14h-2.8V5zm5.6 8H19v6h-2.8v-6z"/>
+            </svg>
+          </button>
         </div>
       </div>
       <div class="content">
         <div class="grid" id="days-grid"></div>
+        <div class="stats-view" id="stats-view"></div>
       </div>
       <datalist id="meal-suggestions"></datalist>
       <div class="history-backdrop" id="history-backdrop"></div>
@@ -692,6 +807,198 @@ class EssensplanerPanel extends HTMLElement {
     this.shadowRoot.getElementById("history-search").addEventListener("input", () => {
       this._renderHistoryList();
     });
+    this.shadowRoot.getElementById("stats-btn").addEventListener("click", () => {
+      this._toggleStats(!this._statsOpen);
+    });
+  }
+
+  _toggleStats(open) {
+    this._statsOpen = open;
+    const grid = this.shadowRoot.getElementById("days-grid");
+    const statsView = this.shadowRoot.getElementById("stats-view");
+    const statsBtn = this.shadowRoot.getElementById("stats-btn");
+    if (!grid || !statsView || !statsBtn) return;
+
+    grid.style.display = open ? "none" : "";
+    statsView.classList.toggle("open", open);
+    statsBtn.classList.toggle("active", open);
+    if (open) {
+      this._renderStats();
+    }
+  }
+
+  _renderStats() {
+    const container = this.shadowRoot.getElementById("stats-view");
+    if (!container) return;
+
+    const entries = Object.entries(this._meals || {}).sort(([a], [b]) => a.localeCompare(b));
+    let totalMeals = 0;
+    let mittagCount = 0;
+    let abendCount = 0;
+    let fullDays = 0;
+    let plannedDays = 0;
+    let carryOvers = 0;
+    let carryOverEligible = 0;
+
+    const dishCounts = new Map();
+    const dishLabels = new Map();
+    const weekdayCounts = [0, 0, 0, 0, 0, 0, 0]; // Mo..So
+    const monthCounts = new Map();
+
+    for (const [iso, dayMeals] of entries) {
+      const m = (dayMeals?.mittag || "").trim();
+      const a = (dayMeals?.abend || "").trim();
+      if (!m && !a) continue;
+
+      plannedDays++;
+      if (m && a) fullDays++;
+
+      const d = new Date(`${iso}T00:00:00`);
+      const wd = (d.getDay() + 6) % 7; // 0=Mo .. 6=So
+      const monthKey = iso.slice(0, 7);
+
+      for (const [slot, val] of [["mittag", m], ["abend", a]]) {
+        if (!val) continue;
+        totalMeals++;
+        if (slot === "mittag") mittagCount++;
+        else abendCount++;
+
+        weekdayCounts[wd]++;
+        monthCounts.set(monthKey, (monthCounts.get(monthKey) || 0) + 1);
+
+        const key = val.toLowerCase();
+        dishCounts.set(key, (dishCounts.get(key) || 0) + 1);
+        if (!dishLabels.has(key)) dishLabels.set(key, val);
+      }
+
+      if (a) {
+        carryOverEligible++;
+        const nextIso = this._formatIso(this._addDays(d, 1));
+        const nextMittag = (this._meals[nextIso]?.mittag || "").trim();
+        if (nextMittag && nextMittag.toLowerCase() === a.toLowerCase()) {
+          carryOvers++;
+        }
+      }
+    }
+
+    // Streaks (consecutive planned days)
+    const plannedSet = new Set(
+      entries
+        .filter(([, dm]) => (dm?.mittag || "").trim() || (dm?.abend || "").trim())
+        .map(([iso]) => iso)
+    );
+    let longestStreak = 0;
+    let runningStreak = 0;
+    let prevDate = null;
+    for (const iso of Array.from(plannedSet).sort()) {
+      const cur = new Date(`${iso}T00:00:00`);
+      if (prevDate && Math.round((cur - prevDate) / 86400000) === 1) {
+        runningStreak++;
+      } else {
+        runningStreak = 1;
+      }
+      if (runningStreak > longestStreak) longestStreak = runningStreak;
+      prevDate = cur;
+    }
+
+    let currentStreak = 0;
+    let cursor = this._getToday();
+    while (plannedSet.has(this._formatIso(cursor))) {
+      currentStreak++;
+      cursor = this._addDays(cursor, -1);
+    }
+
+    const uniqueDishes = dishCounts.size;
+    const diversityPct = totalMeals ? Math.round((uniqueDishes / totalMeals) * 100) : 0;
+    const carryPct = carryOverEligible ? Math.round((carryOvers / carryOverEligible) * 100) : 0;
+    const fullDaysPct = plannedDays ? Math.round((fullDays / plannedDays) * 100) : 0;
+    const historyCount = this._getHistory().length;
+
+    const topDishes = Array.from(dishCounts.entries())
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 10);
+    const maxDish = topDishes[0]?.[1] || 1;
+
+    const weekdays = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"];
+    const maxWd = Math.max(...weekdayCounts, 1);
+
+    const months = Array.from(monthCounts.entries()).sort((a, b) => b[0].localeCompare(a[0])).slice(0, 6);
+    const maxMonth = Math.max(...months.map((m) => m[1]), 1);
+
+    const renderBars = (rows, maxVal) =>
+      rows.length
+        ? rows
+            .map(
+              ([label, val, sub]) => `
+          <div class="bar-row">
+            <span class="bar-label" title="${label}">${label}</span>
+            <div class="bar-track"><div class="bar-fill" style="width:${Math.round((val / maxVal) * 100)}%"></div></div>
+            <span class="bar-val">${sub || val}</span>
+          </div>`
+            )
+            .join("")
+        : `<div class="kpi-sub">Noch keine Daten vorhanden.</div>`;
+
+    container.innerHTML = `
+      <div class="stats-header">
+        <h2>Statistik &amp; Kennzahlen</h2>
+      </div>
+      <div class="stats-kpis">
+        <div class="kpi-card">
+          <span class="kpi-label">Mahlzeiten gesamt</span>
+          <span class="kpi-value">${totalMeals}</span>
+          <span class="kpi-sub">${mittagCount} Mittag · ${abendCount} Abend</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Geplante Tage</span>
+          <span class="kpi-value">${plannedDays}</span>
+          <span class="kpi-sub">${fullDays}× komplett (${fullDaysPct}%)</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Verschiedene Gerichte</span>
+          <span class="kpi-value">${uniqueDishes}</span>
+          <span class="kpi-sub">Vielfalt-Quote: ${diversityPct}%</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Carry-Over-Quote</span>
+          <span class="kpi-value">${carryPct}%</span>
+          <span class="kpi-sub">${carryOvers} von ${carryOverEligible} Abenden</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Planungs-Streak</span>
+          <span class="kpi-value">${currentStreak}d</span>
+          <span class="kpi-sub">Rekord: ${longestStreak} Tage in Folge</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Zwischenspeicher</span>
+          <span class="kpi-value">${historyCount}</span>
+          <span class="kpi-sub">gespeicherte Vorschläge</span>
+        </div>
+      </div>
+      <div class="stats-sections">
+        <div class="stats-card">
+          <h3>Top 10 Gerichte</h3>
+          ${renderBars(
+            topDishes.map(([k, c]) => [dishLabels.get(k), c, `${c}× (${Math.round((c / (totalMeals || 1)) * 100)}%)`]),
+            maxDish
+          )}
+        </div>
+        <div class="stats-card">
+          <h3>Wochentags-Verteilung</h3>
+          ${renderBars(
+            weekdays.map((name, i) => [name, weekdayCounts[i], `${weekdayCounts[i]}×`]),
+            maxWd
+          )}
+        </div>
+        <div class="stats-card">
+          <h3>Monats-Verlauf</h3>
+          ${renderBars(
+            months.map(([m, c]) => [m, c, `${c} Mahlzeiten`]),
+            maxMonth
+          )}
+        </div>
+      </div>
+    `;
   }
 
   _renderHistoryList() {

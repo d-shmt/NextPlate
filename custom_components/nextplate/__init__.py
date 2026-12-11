@@ -82,6 +82,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         )
 
     websocket_api.async_register_command(hass, ws_get_meals)
+    websocket_api.async_register_command(hass, ws_set_persons)
 
     frontend_dir = Path(__file__).parent / "frontend"
     await hass.http.async_register_static_paths(
@@ -133,3 +134,32 @@ async def ws_get_meals(
     """Return all planned meals over WebSocket."""
     store: EssensplanerStore = hass.data[DOMAIN]["store"]
     connection.send_result(msg["id"], {"meals": store.get_all_meals()})
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "nextplate/set_persons",
+        vol.Required("date"): str,
+        vol.Required("slot"): vol.In(["mittag", "abend"]),
+        vol.Required("persons"): [str],
+    }
+)
+@websocket_api.async_response
+async def ws_set_persons(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+) -> None:
+    """Set or clear optional person assignments for a meal slot."""
+    store: EssensplanerStore = hass.data[DOMAIN]["store"]
+    day_key = msg["date"]
+    key = f"{msg['slot']}_persons"
+    day_data = store._data.setdefault(day_key, {})
+    persons = [p for p in msg["persons"] if p]
+    if persons:
+        day_data[key] = persons
+    else:
+        day_data.pop(key, None)
+    await store.async_save()
+    hass.bus.async_fire(f"{DOMAIN}_updated")
+    connection.send_result(msg["id"], {"ok": True})

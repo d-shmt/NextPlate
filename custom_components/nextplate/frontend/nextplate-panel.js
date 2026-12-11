@@ -8,6 +8,7 @@ class EssensplanerPanel extends HTMLElement {
     this._dragData = null;
     this._historyOpen = false;
     this._statsOpen = false;
+    this._selectedPerson = "";
     this._rendered = false;
   }
 
@@ -102,6 +103,7 @@ class EssensplanerPanel extends HTMLElement {
       this._meals = res?.meals || {};
       this._syncHistoryFromMeals();
       this._renderSuggestions();
+      this._renderPersonFilter();
       this._renderDays();
       if (this._statsOpen) {
         this._renderStats();
@@ -109,6 +111,50 @@ class EssensplanerPanel extends HTMLElement {
     } catch (err) {
       console.error("Essensplaner: Fehler beim Laden", err);
     }
+  }
+
+  _getPersons() {
+    if (!this._hass?.states) return [];
+    const palette = ["#41BDF5", "#FF9800", "#4CAF50", "#E91E63", "#9C27B0", "#00BCD4"];
+    return Object.entries(this._hass.states)
+      .filter(([entityId]) => entityId.startsWith("person."))
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([entityId, stateObj], idx) => {
+        const name = stateObj.attributes?.friendly_name || entityId.replace("person.", "");
+        return {
+          id: entityId,
+          name,
+          initial: name.trim().charAt(0).toUpperCase() || "?",
+          color: palette[idx % palette.length],
+        };
+      });
+  }
+
+  _renderPersonFilter() {
+    const sel = this.shadowRoot?.getElementById("person-filter");
+    if (!sel) return;
+    const persons = this._getPersons();
+    const current = this._selectedPerson;
+    sel.innerHTML = `<option value="">Alle</option>`;
+    for (const p of persons) {
+      const opt = document.createElement("option");
+      opt.value = p.id;
+      opt.textContent = p.name;
+      sel.appendChild(opt);
+    }
+    sel.value = persons.some((p) => p.id === current) ? current : "";
+    sel.style.display = persons.length ? "" : "none";
+  }
+
+  async _setSlotPersons(dateStr, slot, persons) {
+    if (!this._hass) return;
+    await this._hass.callWS({
+      type: "nextplate/set_persons",
+      date: dateStr,
+      slot,
+      persons,
+    });
+    await this._loadMeals();
   }
 
   _getHistory() {
@@ -726,6 +772,95 @@ class EssensplanerPanel extends HTMLElement {
           font-size: 12px;
           white-space: nowrap;
         }
+        #person-filter {
+          background: rgba(255, 255, 255, 0.16);
+          color: inherit;
+          border: none;
+          border-radius: 6px;
+          padding: 7px 10px;
+          font-size: 13px;
+          cursor: pointer;
+          outline: none;
+        }
+        #person-filter option {
+          color: #111;
+          background: #fff;
+        }
+        .meal-chip.dimmed {
+          opacity: 0.35;
+        }
+        .person-badges {
+          display: inline-flex;
+          align-items: center;
+          gap: 3px;
+          flex-shrink: 0;
+        }
+        .person-badge {
+          width: 20px;
+          height: 20px;
+          border-radius: 999px;
+          color: #fff;
+          font-size: 11px;
+          font-weight: 600;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+        }
+        .person-btn {
+          background: transparent;
+          border: none;
+          color: var(--secondary-text-color, #aaa);
+          cursor: pointer;
+          padding: 3px;
+          border-radius: 6px;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          flex-shrink: 0;
+        }
+        .person-btn:hover {
+          color: var(--primary-color, #03a9f4);
+          background: rgba(3, 169, 244, 0.12);
+        }
+        .slot {
+          position: relative;
+        }
+        .person-popover {
+          position: absolute;
+          right: 0;
+          top: 100%;
+          margin-top: 4px;
+          z-index: 50;
+          background: var(--card-background-color, #242424);
+          border: 1px solid var(--divider-color, rgba(255, 255, 255, 0.16));
+          border-radius: 10px;
+          padding: 6px;
+          box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+          display: flex;
+          flex-direction: column;
+          gap: 2px;
+          min-width: 150px;
+        }
+        .person-option {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          padding: 6px 8px;
+          border: none;
+          background: transparent;
+          color: inherit;
+          font-size: 13px;
+          border-radius: 6px;
+          cursor: pointer;
+          text-align: left;
+        }
+        .person-option:hover {
+          background: rgba(3, 169, 244, 0.14);
+        }
+        .person-option.selected {
+          font-weight: 600;
+          color: var(--primary-color, #03a9f4);
+        }
       </style>
       <div class="toolbar">
         <div class="title-group">
@@ -733,6 +868,9 @@ class EssensplanerPanel extends HTMLElement {
           <span class="kw-badge" id="kw-badge"></span>
         </div>
         <div class="nav">
+          <select id="person-filter" title="Nach Person filtern" aria-label="Nach Person filtern">
+            <option value="">Alle</option>
+          </select>
           <button id="prev-week" class="icon-btn" title="Vorherige Woche" aria-label="Vorherige Woche">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
               <path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z"/>
@@ -809,6 +947,10 @@ class EssensplanerPanel extends HTMLElement {
     });
     this.shadowRoot.getElementById("stats-btn").addEventListener("click", () => {
       this._toggleStats(!this._statsOpen);
+    });
+    this.shadowRoot.getElementById("person-filter").addEventListener("change", (e) => {
+      this._selectedPerson = e.target.value;
+      this._renderDays();
     });
   }
 
@@ -1113,14 +1255,14 @@ class EssensplanerPanel extends HTMLElement {
         </div>
       `;
 
-      card.appendChild(this._createSlotRow(iso, "mittag", "Mittag", dayMeals.mittag || ""));
-      card.appendChild(this._createSlotRow(iso, "abend", "Abend", dayMeals.abend || ""));
+      card.appendChild(this._createSlotRow(iso, "mittag", "Mittag", dayMeals.mittag || "", dayMeals.mittag_persons || []));
+      card.appendChild(this._createSlotRow(iso, "abend", "Abend", dayMeals.abend || "", dayMeals.abend_persons || []));
 
       grid.appendChild(card);
     }
   }
 
-  _createSlotRow(dateStr, slot, label, value) {
+  _createSlotRow(dateStr, slot, label, value, assignedPersons = []) {
     const wrapper = document.createElement("div");
     wrapper.className = "slot";
 
@@ -1227,6 +1369,81 @@ class EssensplanerPanel extends HTMLElement {
 
       chip.appendChild(handle);
       chip.appendChild(textEl);
+
+      const persons = this._getPersons();
+      if (this._selectedPerson && assignedPersons.length > 0 && !assignedPersons.includes(this._selectedPerson)) {
+        chip.classList.add("dimmed");
+      }
+
+      if (assignedPersons.length > 0) {
+        const badges = document.createElement("span");
+        badges.className = "person-badges";
+        for (const pid of assignedPersons) {
+          const p = persons.find((x) => x.id === pid);
+          if (!p) continue;
+          const b = document.createElement("span");
+          b.className = "person-badge";
+          b.style.background = p.color;
+          b.title = p.name;
+          b.textContent = p.initial;
+          badges.appendChild(b);
+        }
+        chip.appendChild(badges);
+      }
+
+      if (persons.length > 0) {
+        const personBtn = document.createElement("button");
+        personBtn.className = "person-btn";
+        personBtn.title = "Person(en) zuordnen";
+        personBtn.innerHTML = `<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>`;
+        personBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          const existing = wrapper.querySelector(".person-popover");
+          if (existing) {
+            existing.remove();
+            return;
+          }
+          this.shadowRoot.querySelectorAll(".person-popover").forEach((el) => el.remove());
+
+          const pop = document.createElement("div");
+          pop.className = "person-popover";
+
+          const allBtn = document.createElement("button");
+          allBtn.className = `person-option${assignedPersons.length === 0 ? " selected" : ""}`;
+          allBtn.textContent = "Alle (Haushalt)";
+          allBtn.addEventListener("click", () => {
+            pop.remove();
+            this._setSlotPersons(dateStr, slot, []);
+          });
+          pop.appendChild(allBtn);
+
+          for (const p of persons) {
+            const isSel = assignedPersons.includes(p.id);
+            const opt = document.createElement("button");
+            opt.className = `person-option${isSel ? " selected" : ""}`;
+            opt.innerHTML = `<span class="person-badge" style="background:${p.color}">${p.initial}</span><span>${p.name}</span>`;
+            opt.addEventListener("click", () => {
+              const next = isSel
+                ? assignedPersons.filter((x) => x !== p.id)
+                : [...assignedPersons, p.id];
+              pop.remove();
+              this._setSlotPersons(dateStr, slot, next);
+            });
+            pop.appendChild(opt);
+          }
+
+          wrapper.appendChild(pop);
+          const closePop = (ev) => {
+            if (!wrapper.contains(ev.target)) {
+              pop.remove();
+              this.shadowRoot.removeEventListener("click", closePop);
+            }
+          };
+          setTimeout(() => this.shadowRoot.addEventListener("click", closePop), 0);
+        });
+        chip.appendChild(personBtn);
+      }
+
       row.appendChild(chip);
     } else {
       row.appendChild(createInput(""));

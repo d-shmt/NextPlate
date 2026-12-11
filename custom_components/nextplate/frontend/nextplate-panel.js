@@ -157,6 +157,17 @@ class EssensplanerPanel extends HTMLElement {
     await this._loadMeals();
   }
 
+  async _setExtraMeals(dateStr, slot, extras) {
+    if (!this._hass) return;
+    await this._hass.callWS({
+      type: "nextplate/set_extra_meals",
+      date: dateStr,
+      slot,
+      extras,
+    });
+    await this._loadMeals();
+  }
+
   _getHistory() {
     try {
       const raw = localStorage.getItem("nextplate_meal_history");
@@ -325,12 +336,18 @@ class EssensplanerPanel extends HTMLElement {
           font-size: 20px;
           font-weight: 500;
           white-space: nowrap;
+          min-width: 0;
+          overflow: hidden;
+          -webkit-mask-image: linear-gradient(to right, #000 72%, transparent 100%);
+          mask-image: linear-gradient(to right, #000 72%, transparent 100%);
         }
         .title-group {
           display: flex;
           align-items: center;
           gap: 10px;
           min-width: 0;
+          flex: 1 1 auto;
+          overflow: hidden;
         }
         .kw-badge {
           font-size: 13px;
@@ -340,6 +357,7 @@ class EssensplanerPanel extends HTMLElement {
           background: rgba(255, 255, 255, 0.18);
           letter-spacing: 0.02em;
           white-space: nowrap;
+          flex-shrink: 0;
         }
         :host([light]) .kw-badge {
           background: rgba(0, 0, 0, 0.1);
@@ -861,6 +879,25 @@ class EssensplanerPanel extends HTMLElement {
           font-weight: 600;
           color: var(--primary-color, #03a9f4);
         }
+        .add-extra-btn {
+          background: transparent;
+          border: 1px solid var(--divider-color, rgba(255, 255, 255, 0.2));
+          color: var(--secondary-text-color, #aaa);
+          cursor: pointer;
+          font-size: 14px;
+          line-height: 1;
+          width: 20px;
+          height: 20px;
+          border-radius: 6px;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          padding: 0;
+        }
+        .add-extra-btn:hover {
+          color: var(--primary-color, #03a9f4);
+          border-color: var(--primary-color, #03a9f4);
+        }
       </style>
       <div class="toolbar">
         <div class="title-group">
@@ -986,11 +1023,16 @@ class EssensplanerPanel extends HTMLElement {
     const dishLabels = new Map();
     const weekdayCounts = [0, 0, 0, 0, 0, 0, 0]; // Mo..So
     const monthCounts = new Map();
+    const personCounts = new Map();
+    let householdMeals = 0;
+    const personsList = this._getPersons();
 
     for (const [iso, dayMeals] of entries) {
       const m = (dayMeals?.mittag || "").trim();
       const a = (dayMeals?.abend || "").trim();
-      if (!m && !a) continue;
+      const mExtra = dayMeals?.mittag_extra || [];
+      const aExtra = dayMeals?.abend_extra || [];
+      if (!m && !a && mExtra.length === 0 && aExtra.length === 0) continue;
 
       plannedDays++;
       if (m && a) fullDays++;
@@ -999,7 +1041,14 @@ class EssensplanerPanel extends HTMLElement {
       const wd = (d.getDay() + 6) % 7; // 0=Mo .. 6=So
       const monthKey = iso.slice(0, 7);
 
-      for (const [slot, val] of [["mittag", m], ["abend", a]]) {
+      const allSlotItems = [
+        ...(m ? [{ slot: "mittag", val: m, persons: dayMeals?.mittag_persons || [] }] : []),
+        ...mExtra.map((x) => ({ slot: "mittag", val: (x.meal || "").trim(), persons: x.persons || [] })),
+        ...(a ? [{ slot: "abend", val: a, persons: dayMeals?.abend_persons || [] }] : []),
+        ...aExtra.map((x) => ({ slot: "abend", val: (x.meal || "").trim(), persons: x.persons || [] })),
+      ];
+
+      for (const { slot, val, persons } of allSlotItems) {
         if (!val) continue;
         totalMeals++;
         if (slot === "mittag") mittagCount++;
@@ -1011,6 +1060,14 @@ class EssensplanerPanel extends HTMLElement {
         const key = val.toLowerCase();
         dishCounts.set(key, (dishCounts.get(key) || 0) + 1);
         if (!dishLabels.has(key)) dishLabels.set(key, val);
+
+        if (!persons || persons.length === 0) {
+          householdMeals++;
+        } else {
+          for (const pid of persons) {
+            personCounts.set(pid, (personCounts.get(pid) || 0) + 1);
+          }
+        }
       }
 
       if (a) {
@@ -1139,6 +1196,19 @@ class EssensplanerPanel extends HTMLElement {
             maxMonth
           )}
         </div>
+        <div class="stats-card">
+          <h3>Personen-Verteilung</h3>
+          ${renderBars(
+            [
+              ["Alle (Haushalt)", householdMeals, `${householdMeals}×`],
+              ...personsList.map((p) => {
+                const c = personCounts.get(p.id) || 0;
+                return [p.name, c, `${c}×`];
+              }),
+            ],
+            Math.max(householdMeals, ...Array.from(personCounts.values()), 1)
+          )}
+        </div>
       </div>
     `;
   }
@@ -1255,20 +1325,59 @@ class EssensplanerPanel extends HTMLElement {
         </div>
       `;
 
-      card.appendChild(this._createSlotRow(iso, "mittag", "Mittag", dayMeals.mittag || "", dayMeals.mittag_persons || []));
-      card.appendChild(this._createSlotRow(iso, "abend", "Abend", dayMeals.abend || "", dayMeals.abend_persons || []));
+      card.appendChild(this._createSlotRow(iso, "mittag", "Mittag", dayMeals.mittag || "", dayMeals.mittag_persons || [], dayMeals.mittag_extra || []));
+      card.appendChild(this._createSlotRow(iso, "abend", "Abend", dayMeals.abend || "", dayMeals.abend_persons || [], dayMeals.abend_extra || []));
 
       grid.appendChild(card);
     }
   }
 
-  _createSlotRow(dateStr, slot, label, value, assignedPersons = []) {
+  _createSlotRow(dateStr, slot, label, value, assignedPersons = [], extraMeals = []) {
     const wrapper = document.createElement("div");
     wrapper.className = "slot";
 
     const labelEl = document.createElement("div");
     labelEl.className = "slot-label";
     labelEl.innerHTML = `<span>${label}</span>`;
+
+    if (value.trim() && (assignedPersons.length === 1 || extraMeals.length > 0)) {
+      const addBtn = document.createElement("button");
+      addBtn.className = "add-extra-btn";
+      addBtn.title = "Weitere Mahlzeit für andere Person hinzufügen";
+      addBtn.textContent = "+";
+      addBtn.addEventListener("click", () => {
+        const extraRow = document.createElement("div");
+        extraRow.className = "input-row";
+        const extraInput = document.createElement("input");
+        extraInput.type = "text";
+        extraInput.setAttribute("list", "meal-suggestions");
+        extraInput.placeholder = "Weitere Mahlzeit…";
+        let saved = false;
+        const commitExtra = () => {
+          if (saved) return;
+          saved = true;
+          const val = extraInput.value.trim();
+          if (val) {
+            this._addToHistory(val);
+            this._setExtraMeals(dateStr, slot, [...extraMeals, { meal: val, persons: [] }]);
+          } else {
+            extraRow.remove();
+          }
+        };
+        extraInput.addEventListener("keydown", (e) => {
+          if (e.key === "Enter") extraInput.blur();
+          else if (e.key === "Escape") {
+            extraInput.value = "";
+            extraInput.blur();
+          }
+        });
+        extraInput.addEventListener("blur", commitExtra);
+        extraRow.appendChild(extraInput);
+        wrapper.appendChild(extraRow);
+        requestAnimationFrame(() => extraInput.focus());
+      });
+      labelEl.appendChild(addBtn);
+    }
 
     const row = document.createElement("div");
     row.className = "input-row";
@@ -1461,6 +1570,122 @@ class EssensplanerPanel extends HTMLElement {
     row.appendChild(clearBtn);
     wrapper.appendChild(labelEl);
     wrapper.appendChild(row);
+
+    extraMeals.forEach((extra, idx) => {
+      const exRow = document.createElement("div");
+      exRow.className = "input-row";
+
+      const exChip = document.createElement("div");
+      exChip.className = "meal-chip";
+      const persons = this._getPersons();
+      const exPersons = extra.persons || [];
+      if (this._selectedPerson && exPersons.length > 0 && !exPersons.includes(this._selectedPerson)) {
+        exChip.classList.add("dimmed");
+      }
+
+      const exText = document.createElement("span");
+      exText.className = "meal-text";
+      exText.textContent = extra.meal;
+      exText.addEventListener("click", () => {
+        const editInput = document.createElement("input");
+        editInput.type = "text";
+        editInput.setAttribute("list", "meal-suggestions");
+        editInput.value = extra.meal;
+        const commit = () => {
+          const val = editInput.value.trim();
+          const next = [...extraMeals];
+          if (!val) {
+            next.splice(idx, 1);
+          } else {
+            this._addToHistory(val);
+            next[idx] = { ...extra, meal: val };
+          }
+          this._setExtraMeals(dateStr, slot, next);
+        };
+        editInput.addEventListener("keydown", (e) => {
+          if (e.key === "Enter") editInput.blur();
+          else if (e.key === "Escape") {
+            editInput.value = extra.meal;
+            editInput.blur();
+          }
+        });
+        editInput.addEventListener("blur", commit);
+        exRow.replaceChild(editInput, exChip);
+        requestAnimationFrame(() => {
+          editInput.focus();
+          editInput.select();
+        });
+      });
+
+      exChip.appendChild(exText);
+
+      if (exPersons.length > 0) {
+        const badges = document.createElement("span");
+        badges.className = "person-badges";
+        for (const pid of exPersons) {
+          const p = persons.find((x) => x.id === pid);
+          if (!p) continue;
+          const b = document.createElement("span");
+          b.className = "person-badge";
+          b.style.background = p.color;
+          b.title = p.name;
+          b.textContent = p.initial;
+          badges.appendChild(b);
+        }
+        exChip.appendChild(badges);
+      }
+
+      if (persons.length > 0) {
+        const pBtn = document.createElement("button");
+        pBtn.className = "person-btn";
+        pBtn.title = "Person(en) zuordnen";
+        pBtn.innerHTML = `<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>`;
+        pBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          this.shadowRoot.querySelectorAll(".person-popover").forEach((el) => el.remove());
+          const pop = document.createElement("div");
+          pop.className = "person-popover";
+          for (const p of persons) {
+            const isSel = exPersons.includes(p.id);
+            const opt = document.createElement("button");
+            opt.className = `person-option${isSel ? " selected" : ""}`;
+            opt.innerHTML = `<span class="person-badge" style="background:${p.color}">${p.initial}</span><span>${p.name}</span>`;
+            opt.addEventListener("click", () => {
+              const nextPersons = isSel ? exPersons.filter((x) => x !== p.id) : [...exPersons, p.id];
+              const next = [...extraMeals];
+              next[idx] = { ...extra, persons: nextPersons };
+              pop.remove();
+              this._setExtraMeals(dateStr, slot, next);
+            });
+            pop.appendChild(opt);
+          }
+          wrapper.appendChild(pop);
+          const closePop = (ev) => {
+            if (!wrapper.contains(ev.target)) {
+              pop.remove();
+              this.shadowRoot.removeEventListener("click", closePop);
+            }
+          };
+          setTimeout(() => this.shadowRoot.addEventListener("click", closePop), 0);
+        });
+        exChip.appendChild(pBtn);
+      }
+
+      const exDel = document.createElement("button");
+      exDel.className = "clear-btn";
+      exDel.title = "Löschen";
+      exDel.textContent = "×";
+      exDel.addEventListener("click", () => {
+        const next = [...extraMeals];
+        next.splice(idx, 1);
+        this._setExtraMeals(dateStr, slot, next);
+      });
+
+      exRow.appendChild(exChip);
+      exRow.appendChild(exDel);
+      wrapper.appendChild(exRow);
+    });
+
     return wrapper;
   }
 }

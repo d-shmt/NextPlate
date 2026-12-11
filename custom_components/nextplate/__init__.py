@@ -83,6 +83,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     websocket_api.async_register_command(hass, ws_get_meals)
     websocket_api.async_register_command(hass, ws_set_persons)
+    websocket_api.async_register_command(hass, ws_set_extra_meals)
 
     frontend_dir = Path(__file__).parent / "frontend"
     await hass.http.async_register_static_paths(
@@ -158,6 +159,46 @@ async def ws_set_persons(
     persons = [p for p in msg["persons"] if p]
     if persons:
         day_data[key] = persons
+    else:
+        day_data.pop(key, None)
+    await store.async_save()
+    hass.bus.async_fire(f"{DOMAIN}_updated")
+    connection.send_result(msg["id"], {"ok": True})
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "nextplate/set_extra_meals",
+        vol.Required("date"): str,
+        vol.Required("slot"): vol.In(["mittag", "abend"]),
+        vol.Required("extras"): [
+            vol.Schema(
+                {
+                    vol.Required("meal"): str,
+                    vol.Optional("persons", default=[]): [str],
+                }
+            )
+        ],
+    }
+)
+@websocket_api.async_response
+async def ws_set_extra_meals(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+) -> None:
+    """Set or clear extra meals for a given day and slot."""
+    store: EssensplanerStore = hass.data[DOMAIN]["store"]
+    day_key = msg["date"]
+    key = f"{msg['slot']}_extra"
+    day_data = store._data.setdefault(day_key, {})
+    extras = [
+        {"meal": item["meal"].strip(), "persons": [p for p in item.get("persons", []) if p]}
+        for item in msg["extras"]
+        if item["meal"].strip()
+    ]
+    if extras:
+        day_data[key] = extras
     else:
         day_data.pop(key, None)
     await store.async_save()

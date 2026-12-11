@@ -103,7 +103,6 @@ class EssensplanerPanel extends HTMLElement {
       this._meals = res?.meals || {};
       this._syncHistoryFromMeals();
       this._renderSuggestions();
-      this._renderPersonFilter();
       this._renderDays();
       if (this._statsOpen) {
         this._renderStats();
@@ -942,9 +941,6 @@ class EssensplanerPanel extends HTMLElement {
           <span class="kw-badge" id="kw-badge"></span>
         </div>
         <div class="nav">
-          <select id="person-filter" title="Nach Person filtern" aria-label="Nach Person filtern">
-            <option value="">Alle</option>
-          </select>
           <button id="prev-week" class="icon-btn" title="Vorherige Woche" aria-label="Vorherige Woche">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
               <path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z"/>
@@ -1021,10 +1017,6 @@ class EssensplanerPanel extends HTMLElement {
     });
     this.shadowRoot.getElementById("stats-btn").addEventListener("click", () => {
       this._toggleStats(!this._statsOpen);
-    });
-    this.shadowRoot.getElementById("person-filter").addEventListener("change", (e) => {
-      this._selectedPerson = e.target.value;
-      this._renderDays();
     });
   }
 
@@ -1524,9 +1516,6 @@ class EssensplanerPanel extends HTMLElement {
       chip.appendChild(textEl);
 
       const persons = this._getPersons();
-      if (this._selectedPerson && assignedPersons.length > 0 && !assignedPersons.includes(this._selectedPerson)) {
-        chip.classList.add("dimmed");
-      }
 
       if (assignedPersons.length > 0) {
         const badges = document.createElement("span");
@@ -1642,9 +1631,6 @@ class EssensplanerPanel extends HTMLElement {
       });
       const persons = this._getPersons();
       const exPersons = extra.persons || [];
-      if (this._selectedPerson && exPersons.length > 0 && !exPersons.includes(this._selectedPerson)) {
-        exChip.classList.add("dimmed");
-      }
 
       const exText = document.createElement("span");
       exText.className = "meal-text";

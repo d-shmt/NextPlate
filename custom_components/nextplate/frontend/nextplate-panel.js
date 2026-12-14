@@ -1481,23 +1481,8 @@ class EssensplanerPanel extends HTMLElement {
 
       const persons = this._getPersons();
 
-      if (assignedPersons.length > 0) {
-        const badges = document.createElement("span");
-        badges.className = "person-badges";
-        for (const pid of assignedPersons) {
-          const p = persons.find((x) => x.id === pid);
-          if (!p) continue;
-          badges.appendChild(this._createPersonBadge(p));
-        }
-        chip.appendChild(badges);
-      }
-
       if (persons.length > 0) {
-        const personBtn = document.createElement("button");
-        personBtn.className = "person-btn";
-        personBtn.title = "Person(en) zuordnen";
-        personBtn.innerHTML = `<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>`;
-        personBtn.addEventListener("click", (e) => {
+        const openPopover = (e) => {
           e.stopPropagation();
           const existing = wrapper.querySelector(".person-popover");
           if (existing) {
@@ -1544,8 +1529,28 @@ class EssensplanerPanel extends HTMLElement {
             }
           };
           setTimeout(() => this.shadowRoot.addEventListener("click", closePop), 0);
-        });
-        chip.appendChild(personBtn);
+        };
+
+        if (assignedPersons.length > 0) {
+          const badges = document.createElement("span");
+          badges.className = "person-badges";
+          badges.style.cursor = "pointer";
+          badges.title = "Person(en) ändern";
+          for (const pid of assignedPersons) {
+            const p = persons.find((x) => x.id === pid);
+            if (!p) continue;
+            badges.appendChild(this._createPersonBadge(p));
+          }
+          badges.addEventListener("click", openPopover);
+          chip.appendChild(badges);
+        } else {
+          const personBtn = document.createElement("button");
+          personBtn.className = "person-btn";
+          personBtn.title = "Person(en) zuordnen";
+          personBtn.innerHTML = `<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>`;
+          personBtn.addEventListener("click", openPopover);
+          chip.appendChild(personBtn);
+        }
       }
 
       row.appendChild(chip);

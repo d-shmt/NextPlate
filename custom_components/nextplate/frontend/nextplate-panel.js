@@ -172,7 +172,7 @@ class EssensplanerPanel extends HTMLElement {
 
       const allBtn = document.createElement("button");
       allBtn.className = `person-option${assignedPersons.length === 0 ? " selected" : ""}`;
-      allBtn.textContent = "Alle (Haushalt)";
+      allBtn.textContent = "Keine Person (Haushalt)";
       allBtn.addEventListener("mousedown", (e) => e.preventDefault());
       allBtn.addEventListener("click", () => {
         pop.remove();
@@ -225,9 +225,10 @@ class EssensplanerPanel extends HTMLElement {
     }
     if (!control) {
       control = document.createElement("button");
-      control.className = "person-btn";
-      control.title = "Person(en) zuordnen";
-      control.innerHTML = `<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>`;
+      control.className = "person-btn add-person";
+      control.title = "Person zuordnen";
+      control.setAttribute("aria-label", "Person zuordnen");
+      control.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M15 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm-9-2V7H4v3H1v2h3v3h2v-3h3v-2H6zm9 4c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>`;
     }
     control.addEventListener("mousedown", (e) => e.preventDefault());
     control.addEventListener("click", openPopover);

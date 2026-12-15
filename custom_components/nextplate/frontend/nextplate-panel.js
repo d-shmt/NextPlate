@@ -51,6 +51,9 @@ const I18N = {
     household: "Everyone (household)",
     mealsCount: { one: "{n} meal", other: "{n} meals" },
     noDataYet: "No data yet.",
+    longTimeAgo: "Long time ago",
+    daysAgo: { one: "{n} day ago", other: "{n} days ago" },
+    neverPlanned: "Not in current plan",
   },
   de: {
     "prevWeek": "Vorherige Woche",
@@ -114,7 +117,13 @@ const I18N = {
       "one": "{n} Mahlzeit",
       "other": "{n} Mahlzeiten"
     },
-    "noDataYet": "Noch keine Daten vorhanden."
+    "noDataYet": "Noch keine Daten vorhanden.",
+    "longTimeAgo": "Lange nicht gekocht",
+    "daysAgo": {
+      "one": "vor {n} Tag",
+      "other": "vor {n} Tagen"
+    },
+    "neverPlanned": "Nicht im aktuellen Plan"
   },
   it: {
     "prevWeek": "Settimana precedente",
@@ -178,7 +187,13 @@ const I18N = {
       "one": "{n} pasto",
       "other": "{n} pasti"
     },
-    "noDataYet": "Nessun dato disponibile."
+    "noDataYet": "Nessun dato disponibile.",
+    "longTimeAgo": "Non cucinato da tempo",
+    "daysAgo": {
+      "one": "{n} giorno fa",
+      "other": "{n} giorni fa"
+    },
+    "neverPlanned": "Non nel piano attuale"
   },
   fr: {
     "prevWeek": "Semaine précédente",
@@ -242,7 +257,13 @@ const I18N = {
       "one": "{n} repas",
       "other": "{n} repas"
     },
-    "noDataYet": "Aucune donnée pour le moment."
+    "noDataYet": "Aucune donnée pour le moment.",
+    "longTimeAgo": "Pas cuisiné depuis longtemps",
+    "daysAgo": {
+      "one": "il y a {n} jour",
+      "other": "il y a {n} jours"
+    },
+    "neverPlanned": "Pas dans le plan actuel"
   },
   es: {
     "prevWeek": "Semana anterior",
@@ -306,7 +327,13 @@ const I18N = {
       "one": "{n} comida",
       "other": "{n} comidas"
     },
-    "noDataYet": "Aún no hay datos."
+    "noDataYet": "Aún no hay datos.",
+    "longTimeAgo": "Sin cocinar desde hace tiempo",
+    "daysAgo": {
+      "one": "hace {n} día",
+      "other": "hace {n} días"
+    },
+    "neverPlanned": "No está en el plan actual"
   },
 };
 
@@ -322,6 +349,9 @@ class NextPlatePanel extends HTMLElement {
     this._statsOpen = false;
     this._selectedPerson = "";
     this._pendingExtra = null;
+    this._stash = [];
+    this._stashDirty = false;
+    this._stashPushTimer = null;
     this._rendered = false;
   }
 
@@ -442,6 +472,7 @@ class NextPlatePanel extends HTMLElement {
           if (legacy in day && !(canonical in day)) day[canonical] = day[legacy];
         }
       }
+      await this._loadStash();
       this._syncHistoryFromMeals();
       this._renderSuggestions();
       this._renderDays();
@@ -664,24 +695,83 @@ class NextPlatePanel extends HTMLElement {
   }
 
   _getHistory() {
+    return this._stash;
+  }
+
+  _readLegacyLocalHistory() {
     try {
       const raw = localStorage.getItem("nextplate_meal_history");
-      return raw ? JSON.parse(raw) : [];
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed.filter((x) => typeof x === "string") : [];
     } catch {
       return [];
     }
   }
 
-  _saveHistory(list) {
+  async _loadStash() {
+    let server = [];
     try {
-      localStorage.setItem("nextplate_meal_history", JSON.stringify(list.slice(0, 60)));
-    } catch {
-      // ignore storage errors
+      const res = await this._hass.callWS({ type: "nextplate/get_stash" });
+      server = Array.isArray(res?.stash) ? res.stash : [];
+    } catch (err) {
+      console.error("NextPlate: failed to load meal stash", err);
     }
+    // A local change is waiting to be pushed; do not overwrite it.
+    if (this._stashDirty) return;
+    // One-time migration of the former per-browser localStorage stash.
+    const legacy = this._readLegacyLocalHistory();
+    const merged = [...server];
+    const lower = new Set(merged.map((m) => m.toLowerCase()));
+    for (const item of legacy) {
+      if (!lower.has(item.toLowerCase())) {
+        merged.push(item);
+        lower.add(item.toLowerCase());
+      }
+    }
+    this._stash = merged.slice(0, 60);
+    if (merged.length !== server.length) {
+      this._scheduleStashPush();
+    }
+  }
+
+  _scheduleStashPush() {
+    if (this._stashPushTimer) clearTimeout(this._stashPushTimer);
+    this._stashPushTimer = setTimeout(() => this._pushStash(), 300);
+  }
+
+  async _pushStash() {
+    this._stashPushTimer = null;
+    if (!this._hass) return;
+    try {
+      await this._hass.callWS({ type: "nextplate/set_stash", stash: [...this._stash] });
+      this._stashDirty = false;
+      try {
+        localStorage.removeItem("nextplate_meal_history");
+      } catch {
+        // ignore storage errors
+      }
+    } catch (err) {
+      console.error("NextPlate: failed to sync meal stash", err);
+    }
+  }
+
+  _saveHistory(list) {
+    const seen = new Set();
+    const clean = [];
+    for (const item of list) {
+      const value = (item || "").trim();
+      const key = value.toLowerCase();
+      if (!value || seen.has(key)) continue;
+      seen.add(key);
+      clean.push(value);
+    }
+    this._stash = clean.slice(0, 60);
+    this._stashDirty = true;
     this._renderSuggestions();
     if (this._historyOpen) {
       this._renderHistoryList();
     }
+    this._scheduleStashPush();
   }
 
   _addToHistory(meal) {
@@ -1241,6 +1331,26 @@ class NextPlatePanel extends HTMLElement {
         :host([light]) .history-empty {
           color: var(--secondary-text-color, #666);
         }
+        .history-section-title {
+          font-size: 11px;
+          font-weight: 500;
+          text-transform: uppercase;
+          letter-spacing: 0.04em;
+          color: var(--secondary-text-color, #aaa);
+          margin-top: 4px;
+        }
+        :host([light]) .history-section-title {
+          color: var(--secondary-text-color, #666);
+        }
+        .history-age {
+          font-size: 11px;
+          color: var(--secondary-text-color, #aaa);
+          flex-shrink: 0;
+          white-space: nowrap;
+        }
+        :host([light]) .history-age {
+          color: var(--secondary-text-color, #666);
+        }
         .icon-btn.active {
           background: var(--np-accent);
           color: var(--np-on-accent);
@@ -1780,6 +1890,112 @@ class NextPlatePanel extends HTMLElement {
     `;
   }
 
+  _getDormantMeals(items) {
+    const lastByDish = new Map();
+    for (const [iso, day] of Object.entries(this._meals)) {
+      if (!day || typeof day !== "object") continue;
+      const names = [
+        day.lunch,
+        day.dinner,
+        ...(day.lunch_extra || []).map((x) => x?.meal),
+        ...(day.dinner_extra || []).map((x) => x?.meal),
+      ];
+      for (const name of names) {
+        const key = (name || "").trim().toLowerCase();
+        if (!key) continue;
+        if (!lastByDish.has(key) || iso > lastByDish.get(key)) lastByDish.set(key, iso);
+      }
+    }
+    const todayMs = new Date(this._formatIso(this._getToday())).getTime();
+    const dormant = [];
+    for (const meal of items) {
+      const last = lastByDish.get(meal.toLowerCase());
+      if (!last) {
+        dormant.push({ meal, days: null });
+        continue;
+      }
+      const days = Math.round((todayMs - new Date(last).getTime()) / 86400000);
+      if (days > 30) dormant.push({ meal, days });
+    }
+    dormant.sort(
+      (a, b) => (b.days ?? Number.MAX_SAFE_INTEGER) - (a.days ?? Number.MAX_SAFE_INTEGER)
+    );
+    return dormant;
+  }
+
+  _buildHistoryItem(meal, ageLabel = null) {
+    const itemRow = document.createElement("div");
+    itemRow.className = "history-item";
+
+    const chip = document.createElement("div");
+    chip.className = "meal-chip";
+    chip.draggable = true;
+    chip.title = this._t("dragToSlot");
+
+    const handle = document.createElement("span");
+    handle.className = "drag-handle";
+    handle.textContent = "⋮⋮";
+
+    const textEl = document.createElement("span");
+    textEl.className = "meal-text";
+    textEl.textContent = meal;
+
+    textEl.addEventListener("click", () => {
+      const editInput = document.createElement("input");
+      editInput.type = "text";
+      editInput.value = meal;
+      const commit = () => this._renameInHistory(meal, editInput.value);
+      editInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") editInput.blur();
+        else if (e.key === "Escape") {
+          editInput.value = meal;
+          editInput.blur();
+        }
+      });
+      editInput.addEventListener("blur", commit);
+      itemRow.replaceChild(editInput, chip);
+      requestAnimationFrame(() => {
+        editInput.focus();
+        editInput.select();
+      });
+    });
+
+    chip.addEventListener("dragstart", (e) => {
+      this._dragData = { dateStr: null, slot: null, meal };
+      chip.classList.add("dragging");
+      e.dataTransfer.effectAllowed = "copyMove";
+      e.dataTransfer.setData("text/plain", meal);
+    });
+    chip.addEventListener("dragend", () => {
+      chip.classList.remove("dragging");
+      this._dragData = null;
+      this.shadowRoot.querySelectorAll(".slot.drag-over").forEach((el) => {
+        el.classList.remove("drag-over");
+      });
+    });
+
+    chip.appendChild(handle);
+    chip.appendChild(textEl);
+    if (ageLabel) {
+      const ageEl = document.createElement("span");
+      ageEl.className = "history-age";
+      ageEl.textContent = ageLabel;
+      chip.appendChild(ageEl);
+    }
+
+    const delBtn = document.createElement("button");
+    delBtn.className = "clear-btn";
+    delBtn.title = this._t("removeFromStash");
+    delBtn.textContent = "×";
+    delBtn.addEventListener("click", () => {
+      this._removeFromHistory(meal);
+    });
+
+    itemRow.appendChild(chip);
+    itemRow.appendChild(delBtn);
+    return itemRow;
+  }
+
   _renderHistoryList() {
     const listEl = this.shadowRoot.getElementById("history-list");
     const searchEl = this.shadowRoot.getElementById("history-search");
@@ -1796,71 +2012,28 @@ class NextPlatePanel extends HTMLElement {
       return;
     }
 
+    if (!query) {
+      const dormant = this._getDormantMeals(items);
+      if (dormant.length > 0) {
+        const title = document.createElement("div");
+        title.className = "history-section-title";
+        title.textContent = this._t("longTimeAgo");
+        listEl.appendChild(title);
+        const dormantNames = new Set();
+        for (const { meal, days } of dormant) {
+          dormantNames.add(meal);
+          const age = days === null ? this._t("neverPlanned") : this._t("daysAgo", { n: days });
+          listEl.appendChild(this._buildHistoryItem(meal, age));
+        }
+        for (const meal of items) {
+          if (!dormantNames.has(meal)) listEl.appendChild(this._buildHistoryItem(meal));
+        }
+        return;
+      }
+    }
+
     for (const meal of items) {
-      const itemRow = document.createElement("div");
-      itemRow.className = "history-item";
-
-      const chip = document.createElement("div");
-      chip.className = "meal-chip";
-      chip.draggable = true;
-      chip.title = this._t("dragToSlot");
-
-      const handle = document.createElement("span");
-      handle.className = "drag-handle";
-      handle.textContent = "⋮⋮";
-
-      const textEl = document.createElement("span");
-      textEl.className = "meal-text";
-      textEl.textContent = meal;
-
-      textEl.addEventListener("click", () => {
-        const editInput = document.createElement("input");
-        editInput.type = "text";
-        editInput.value = meal;
-        const commit = () => this._renameInHistory(meal, editInput.value);
-        editInput.addEventListener("keydown", (e) => {
-          if (e.key === "Enter") editInput.blur();
-          else if (e.key === "Escape") {
-            editInput.value = meal;
-            editInput.blur();
-          }
-        });
-        editInput.addEventListener("blur", commit);
-        itemRow.replaceChild(editInput, chip);
-        requestAnimationFrame(() => {
-          editInput.focus();
-          editInput.select();
-        });
-      });
-
-      chip.addEventListener("dragstart", (e) => {
-        this._dragData = { dateStr: null, slot: null, meal };
-        chip.classList.add("dragging");
-        e.dataTransfer.effectAllowed = "copyMove";
-        e.dataTransfer.setData("text/plain", meal);
-      });
-      chip.addEventListener("dragend", () => {
-        chip.classList.remove("dragging");
-        this._dragData = null;
-        this.shadowRoot.querySelectorAll(".slot.drag-over").forEach((el) => {
-          el.classList.remove("drag-over");
-        });
-      });
-
-      chip.appendChild(handle);
-      chip.appendChild(textEl);
-
-      const delBtn = document.createElement("button");
-      delBtn.className = "clear-btn";
-      delBtn.title = this._t("removeFromStash");
-      delBtn.textContent = "×";
-      delBtn.addEventListener("click", () => {
-        this._removeFromHistory(meal);
-      });
-
-      itemRow.appendChild(chip);
-      itemRow.appendChild(delBtn);
-      listEl.appendChild(itemRow);
+      listEl.appendChild(this._buildHistoryItem(meal));
     }
   }
 

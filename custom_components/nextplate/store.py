@@ -11,6 +11,9 @@ from homeassistant.helpers.storage import Store
 from .const import (
     SLOT_DINNER,
     SLOT_LUNCH,
+    STASH_LIMIT,
+    STASH_STORAGE_KEY,
+    STASH_VERSION,
     STORAGE_KEY,
     STORAGE_VERSION,
     VALID_SLOTS,
@@ -27,7 +30,11 @@ class NextPlateStore:
         self._store: Store[dict[str, Any]] = Store(
             hass, STORAGE_VERSION, STORAGE_KEY
         )
+        self._stash_store: Store[dict[str, Any]] = Store(
+            hass, STASH_VERSION, STASH_STORAGE_KEY
+        )
         self._data: dict[str, dict[str, str]] = {}
+        self._stash: list[str] = []
         self._listeners: list[Callable[[], None]] = []
 
     async def async_load(self) -> None:
@@ -39,6 +46,35 @@ class NextPlateStore:
             self._data = {}
         if self._migrate_legacy_keys():
             await self.async_save()
+
+        stash_stored = await self._stash_store.async_load()
+        if isinstance(stash_stored, dict) and isinstance(stash_stored.get("stash"), list):
+            self._stash = self._clean_stash(stash_stored["stash"])
+
+    @staticmethod
+    def _clean_stash(stash: list[Any]) -> list[str]:
+        """Trim, de-duplicate (case-insensitive) and cap the meal stash."""
+        seen: set[str] = set()
+        cleaned: list[str] = []
+        for item in stash:
+            if not isinstance(item, str):
+                continue
+            value = item.strip()
+            key = value.lower()
+            if not value or key in seen:
+                continue
+            seen.add(key)
+            cleaned.append(value)
+        return cleaned[:STASH_LIMIT]
+
+    def get_stash(self) -> list[str]:
+        """Return a copy of the meal stash (most recently used first)."""
+        return list(self._stash)
+
+    async def async_set_stash(self, stash: list[str]) -> None:
+        """Replace the meal stash and persist it."""
+        self._stash = self._clean_stash(list(stash))
+        await self._stash_store.async_save({"stash": self._stash})
 
     # Slot keys stored by versions <= 0.1.1 -> canonical keys.
     _LEGACY_KEY_MAP = {

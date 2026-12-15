@@ -3,6 +3,9 @@
 DOMAIN = "nextplate"
 STORAGE_KEY = "nextplate_data"
 STORAGE_VERSION = 1
+STASH_STORAGE_KEY = "nextplate_stash"
+STASH_VERSION = 1
+STASH_LIMIT = 60
 
 SLOT_LUNCH = "lunch"
 SLOT_DINNER = "dinner"

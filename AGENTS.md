@@ -14,7 +14,7 @@ Home Assistant custom integration for meal planning (lunch/dinner). Repo is dist
 - CI only runs hassfest + HACS validation (`.github/workflows/validate.yml`); there are no local tests. `__pycache__/` and `.DS_Store` are gitignored.
 
 ## Frontend reload quirk
-- `nextplate-panel.js` is served from `STATIC_URL_PATH` with `?v=<file mtime>` read **at setup time** (`__init__.py`). Editing the JS does nothing until Home Assistant restarts/reloads the integration, then the URL changes so browsers pick it up.
+- `nextplate-panel.js` is served from `STATIC_URL_PATH` with `?v=<file mtime>` read **at setup time** (`__init__.py`). Editing the JS does nothing until Home Assistant restarts/reloads the integration, then the URL changes so browsers pick it up. The module can execute twice in the same scoped registry (update while the frontend tab stayed open); the `customElements.get` guard at the end of the file is load-bearing — don't remove it.
 - DOM changes require restarting HA; there is no hot reload.
 
 ## Data model (single HA Store, key `nextplate_data`)

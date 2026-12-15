@@ -2257,4 +2257,9 @@ class NextPlatePanel extends HTMLElement {
   }
 }
 
-customElements.define("nextplate-panel", NextPlatePanel);
+// Guard against duplicate loads: Home Assistant may execute this module
+// twice in the same scoped registry (e.g. after an update while the
+// frontend tab stayed open), and a second define() throws.
+if (!customElements.get("nextplate-panel")) {
+  customElements.define("nextplate-panel", NextPlatePanel);
+}

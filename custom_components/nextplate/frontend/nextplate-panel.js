@@ -818,7 +818,6 @@ class NextPlatePanel extends HTMLElement {
           --np-accent: #e2aedd;
           --np-on-accent: #2e0e02;
           --np-accent-soft: rgba(226, 174, 221, 0.16);
-          --np-accent-mid: rgba(226, 174, 221, 0.5);
           --np-accent-ring: rgba(226, 174, 221, 0.35);
           --np-bar-fill: linear-gradient(90deg, #a2565f, #e2aedd);
         }
@@ -828,7 +827,6 @@ class NextPlatePanel extends HTMLElement {
           --np-accent: #8a2f20;
           --np-on-accent: #ffffff;
           --np-accent-soft: rgba(138, 47, 32, 0.10);
-          --np-accent-mid: rgba(138, 47, 32, 0.45);
           --np-accent-ring: rgba(138, 47, 32, 0.18);
           --np-bar-fill: linear-gradient(90deg, #8a2f20, #a2565f);
         }
@@ -1000,22 +998,6 @@ class NextPlatePanel extends HTMLElement {
           display: flex;
           gap: 6px;
           align-items: center;
-        }
-        .input-row.extra {
-          position: relative;
-        }
-        .input-row.extra::before {
-          content: "";
-          position: absolute;
-          left: -7px;
-          top: -2px;
-          bottom: -2px;
-          width: 2px;
-          border-radius: 2px;
-          background: var(--np-accent-mid);
-        }
-        :host([light]) .input-row.extra::before {
-          background: var(--np-accent-mid);
         }
         .person-slot {
           display: inline-flex;

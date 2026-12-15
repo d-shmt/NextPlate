@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.4.0](https://github.com/d-shmt/NextPlate/compare/0.3.1...0.4.0) (2026-12-15)
+
+
+### Features
+
+* add logo and icon ([c097a7e](https://github.com/d-shmt/NextPlate/commit/c097a7e0e659b6b849d45cbeaeb270fda1456101))
+* add logo and icon ([6a6513b](https://github.com/d-shmt/NextPlate/commit/6a6513bd7eb566d4bfd155e8ef6a8b8f159f8e88))
+
 ## [0.3.1](https://github.com/d-shmt/NextPlate/compare/0.3.0...0.3.1) (2026-12-15)
 
 

@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.0](https://github.com/d-shmt/NextPlate/compare/0.2.1...0.3.0) (2026-12-15)
+
+
+### Features
+
+* add German, Italian, French and Spanish translations ([ca3ad7f](https://github.com/d-shmt/NextPlate/commit/ca3ad7f03508e5c514d1d07e115e04173854f4ad))
+
 ## [0.2.1](https://github.com/d-shmt/NextPlate/compare/0.2.0...0.2.1) (2026-12-15)
 
 

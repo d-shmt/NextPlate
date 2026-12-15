@@ -1,0 +1,42 @@
+# AGENTS.md
+
+Home Assistant custom integration for meal planning (Mittag/Abend). Repo is distributed via HACS; `main` releases are automated.
+
+## Layout / naming
+- Integration lives entirely in `custom_components/nextplate/` — one flat package, no `src/`, no build step, no package manager.
+- Code and classes internally say **"Essensplaner"** (`EssensplanerStore`, `EssensplanerPanel`) even though the product/domain is `nextplate`. Don't rename on sight.
+- The whole UI is one hand-written web component with shadow DOM: `frontend/nextplate-panel.js` (~1700 lines, all CSS in the `_renderShell()` template string). There is no framework and no bundler.
+- Python: `__init__.py` (setup, services, websocket commands), `store.py` (persistence + carry-over logic), `calendar.py` (calendar entity), `const.py` (slots, calendar times, URLs).
+
+## Verify (no test suite, no linter)
+- `python3 -m py_compile custom_components/nextplate/*.py`
+- `node --check custom_components/nextplate/frontend/nextplate-panel.js`
+- CI only runs hassfest + HACS validation (`.github/workflows/validate.yml`); there are no local tests. Delete `__pycache__/` after py_compile — it is not gitignored.
+
+## Frontend reload quirk
+- `nextplate-panel.js` is served from `STATIC_URL_PATH` with `?v=<file mtime>` read **at setup time** (`__init__.py`). Editing the JS does nothing until Home Assistant restarts/reloads the integration, then the URL changes so browsers pick it up.
+- DOM changes require restarting HA; there is no hot reload.
+
+## Data model (single HA Store, key `nextplate_data`)
+```
+{"meals": {"YYYY-MM-DD": {
+  "mittag": "Gericht", "abend": "Gericht",
+  "mittag_persons": ["person.x"], "abend_persons": ["person.x"],
+  "mittag_extra": [{"meal": "...", "persons": ["person.x"]}], "abend_extra": [...]
+}}}
+```
+- `*_persons` and `*_extra` are optional keys, removed when empty (`ws_set_persons` / `ws_set_extra_meals`).
+- Person IDs are raw `person.*` entity IDs; names/avatars are resolved on the frontend via `hass.states`.
+- Carry-over: setting `abend` with `carry_over=True` also writes the next day's `mittag`; deleting `abend` with carry-over removes the next day's `mittag` only if it still equals the old value. Frontend always sends `carry_over = (slot === "abend")`.
+
+## Contract between backend and frontend
+- WS commands: `nextplate/get_meals`, `nextplate/set_persons`, `nextplate/set_extra_meals`.
+- Services: `nextplate.set_meal`, `nextplate.delete_meal` (both fire the `nextplate_updated` bus event).
+- Frontend live-syncs by subscribing to `nextplate_updated` — every write path must fire it, or the UI goes stale.
+
+## Conventions that differ from defaults
+- **All user-facing text is German**, hardcoded in the panel JS and `services.yaml`. `translations/` only covers config-flow strings. Don't translate the UI.
+- Theming: dark is the base CSS (fallbacks are dark values); light mode is a set of `:host([light])` overrides toggled by `_updateTheme()` from `hass.themes.darkMode`. Any new color must be added for light explicitly, or it will be unreadable on light dashboards.
+- Week view does **not** start on Monday: `_startDate = today - 1` (rolling, yesterday first) and the KW badge uses `_startDate + 1`. `_getMondayOfWeek()` is dead code. Preserve this behavior unless asked.
+- Person indicators are only rendered in edit mode: `_bindPersonControlToEdit()` adds them on `focusin` and removes them on `focusout` (120 ms grace). Do not render them on idle meal chips. The `mousedown` → `preventDefault()` handlers on the person/clear buttons are deliberate: without them the input's `blur` commit re-renders the row and the click/popover is lost.
+- Version in `manifest.json` is managed by release-please (`$.version`); don't bump it by hand. Releases come from conventional commits on `main`.

@@ -147,6 +147,119 @@ class EssensplanerPanel extends HTMLElement {
     return b;
   }
 
+  _addPersonControl(target, assignedPersons, opts) {
+    const persons = this._getPersons();
+    if (persons.length === 0) return () => {};
+    const anchor = opts.anchor;
+    const onSelect = opts.onSelect;
+    const added = [];
+    const cleanup = () => {
+      anchor.querySelectorAll(".person-popover").forEach((el) => el.remove());
+      added.forEach((node) => node.remove());
+    };
+    const openPopover = (e) => {
+      e.stopPropagation();
+      const existing = anchor.querySelector(".person-popover");
+      if (existing) {
+        existing.remove();
+        if (opts.onClosed) opts.onClosed();
+        return;
+      }
+      this.shadowRoot.querySelectorAll(".person-popover").forEach((el) => el.remove());
+
+      const pop = document.createElement("div");
+      pop.className = "person-popover";
+
+      const allBtn = document.createElement("button");
+      allBtn.className = `person-option${assignedPersons.length === 0 ? " selected" : ""}`;
+      allBtn.textContent = "Alle (Haushalt)";
+      allBtn.addEventListener("mousedown", (e) => e.preventDefault());
+      allBtn.addEventListener("click", () => {
+        pop.remove();
+        onSelect([]);
+      });
+      pop.appendChild(allBtn);
+
+      for (const p of persons) {
+        const isSel = assignedPersons.includes(p.id);
+        const opt = document.createElement("button");
+        opt.className = `person-option${isSel ? " selected" : ""}`;
+        opt.appendChild(this._createPersonBadge(p));
+        const nameSpan = document.createElement("span");
+        nameSpan.textContent = p.name;
+        opt.appendChild(nameSpan);
+        opt.addEventListener("mousedown", (e) => e.preventDefault());
+        opt.addEventListener("click", () => {
+          const next = isSel
+            ? assignedPersons.filter((x) => x !== p.id)
+            : [...assignedPersons, p.id];
+          pop.remove();
+          onSelect(next);
+        });
+        pop.appendChild(opt);
+      }
+
+      anchor.appendChild(pop);
+      const closePop = (ev) => {
+        if (!anchor.contains(ev.target)) {
+          pop.remove();
+          this.shadowRoot.removeEventListener("click", closePop);
+          if (opts.onClosed) opts.onClosed();
+        }
+      };
+      setTimeout(() => this.shadowRoot.addEventListener("click", closePop), 0);
+    };
+
+    let control = null;
+    if (assignedPersons.length > 0) {
+      const badges = document.createElement("span");
+      badges.className = "person-badges";
+      badges.style.cursor = "pointer";
+      badges.title = "Person(en) ändern";
+      for (const pid of assignedPersons) {
+        const p = persons.find((x) => x.id === pid);
+        if (!p) continue;
+        badges.appendChild(this._createPersonBadge(p));
+      }
+      if (badges.childElementCount > 0) control = badges;
+    }
+    if (!control) {
+      control = document.createElement("button");
+      control.className = "person-btn";
+      control.title = "Person(en) zuordnen";
+      control.innerHTML = `<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>`;
+    }
+    control.addEventListener("mousedown", (e) => e.preventDefault());
+    control.addEventListener("click", openPopover);
+    target.appendChild(control);
+    added.push(control);
+    return cleanup;
+  }
+
+  _bindPersonControlToEdit(wrapper, target, assignedPersons, opts) {
+    let cleanup = null;
+    const hideIfIdle = () => {
+      setTimeout(() => {
+        if (wrapper.querySelector(".person-popover")) return;
+        const active = this.shadowRoot.activeElement;
+        if (active && wrapper.contains(active)) return;
+        if (cleanup) {
+          cleanup();
+          cleanup = null;
+        }
+      }, 120);
+    };
+    const show = () => {
+      if (cleanup) return;
+      cleanup = this._addPersonControl(target, assignedPersons, {
+        ...opts,
+        onClosed: hideIfIdle,
+      });
+    };
+    target.addEventListener("focusin", show);
+    target.addEventListener("focusout", hideIfIdle);
+  }
+
   _renderPersonFilter() {
     const sel = this.shadowRoot?.getElementById("person-filter");
     if (!sel) return;
@@ -1442,6 +1555,19 @@ class EssensplanerPanel extends HTMLElement {
       return input;
     };
 
+    this._bindPersonControlToEdit(wrapper, row, assignedPersons, {
+      anchor: wrapper,
+      onSelect: async (next) => {
+        const input = row.querySelector("input");
+        const typed = input ? input.value.trim() : "";
+        if (input && typed && typed !== lastSaved.trim()) {
+          lastSaved = typed;
+          await this._saveMeal(dateStr, slot, typed);
+        }
+        await this._setSlotPersons(dateStr, slot, next);
+      },
+    });
+
     if (value.trim()) {
       const chip = document.createElement("div");
       chip.className = "meal-chip";
@@ -1479,80 +1605,6 @@ class EssensplanerPanel extends HTMLElement {
       chip.appendChild(handle);
       chip.appendChild(textEl);
 
-      const persons = this._getPersons();
-
-      if (persons.length > 0) {
-        const openPopover = (e) => {
-          e.stopPropagation();
-          const existing = wrapper.querySelector(".person-popover");
-          if (existing) {
-            existing.remove();
-            return;
-          }
-          this.shadowRoot.querySelectorAll(".person-popover").forEach((el) => el.remove());
-
-          const pop = document.createElement("div");
-          pop.className = "person-popover";
-
-          const allBtn = document.createElement("button");
-          allBtn.className = `person-option${assignedPersons.length === 0 ? " selected" : ""}`;
-          allBtn.textContent = "Alle (Haushalt)";
-          allBtn.addEventListener("click", () => {
-            pop.remove();
-            this._setSlotPersons(dateStr, slot, []);
-          });
-          pop.appendChild(allBtn);
-
-          for (const p of persons) {
-            const isSel = assignedPersons.includes(p.id);
-            const opt = document.createElement("button");
-            opt.className = `person-option${isSel ? " selected" : ""}`;
-            opt.appendChild(this._createPersonBadge(p));
-            const nameSpan = document.createElement("span");
-            nameSpan.textContent = p.name;
-            opt.appendChild(nameSpan);
-            opt.addEventListener("click", () => {
-              const next = isSel
-                ? assignedPersons.filter((x) => x !== p.id)
-                : [...assignedPersons, p.id];
-              pop.remove();
-              this._setSlotPersons(dateStr, slot, next);
-            });
-            pop.appendChild(opt);
-          }
-
-          wrapper.appendChild(pop);
-          const closePop = (ev) => {
-            if (!wrapper.contains(ev.target)) {
-              pop.remove();
-              this.shadowRoot.removeEventListener("click", closePop);
-            }
-          };
-          setTimeout(() => this.shadowRoot.addEventListener("click", closePop), 0);
-        };
-
-        if (assignedPersons.length > 0) {
-          const badges = document.createElement("span");
-          badges.className = "person-badges";
-          badges.style.cursor = "pointer";
-          badges.title = "Person(en) ändern";
-          for (const pid of assignedPersons) {
-            const p = persons.find((x) => x.id === pid);
-            if (!p) continue;
-            badges.appendChild(this._createPersonBadge(p));
-          }
-          badges.addEventListener("click", openPopover);
-          chip.appendChild(badges);
-        } else {
-          const personBtn = document.createElement("button");
-          personBtn.className = "person-btn";
-          personBtn.title = "Person(en) zuordnen";
-          personBtn.innerHTML = `<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>`;
-          personBtn.addEventListener("click", openPopover);
-          chip.appendChild(personBtn);
-        }
-      }
-
       row.appendChild(chip);
     } else {
       row.appendChild(createInput(""));
@@ -1562,6 +1614,7 @@ class EssensplanerPanel extends HTMLElement {
     clearBtn.className = "clear-btn";
     clearBtn.title = "Löschen";
     clearBtn.textContent = "×";
+    clearBtn.addEventListener("mousedown", (e) => e.preventDefault());
     clearBtn.addEventListener("click", () => {
       lastSaved = "";
       this._deleteMeal(dateStr, slot);
@@ -1574,6 +1627,17 @@ class EssensplanerPanel extends HTMLElement {
     extraMeals.forEach((extra, idx) => {
       const exRow = document.createElement("div");
       exRow.className = "input-row";
+      const exAssigned = extra.persons || [];
+      this._bindPersonControlToEdit(wrapper, exRow, exAssigned, {
+        anchor: wrapper,
+        onSelect: (next) => {
+          const input = exRow.querySelector("input");
+          const meal = input && input.value.trim() ? input.value.trim() : extra.meal;
+          const nextArr = [...extraMeals];
+          nextArr[idx] = { ...extra, meal, persons: next };
+          this._setExtraMeals(dateStr, slot, nextArr);
+        },
+      });
 
       const exChip = document.createElement("div");
       exChip.className = "meal-chip";
@@ -1598,9 +1662,6 @@ class EssensplanerPanel extends HTMLElement {
           el.classList.remove("drag-over");
         });
       });
-      const persons = this._getPersons();
-      const exPersons = extra.persons || [];
-
       const exText = document.createElement("span");
       exText.className = "meal-text";
       exText.textContent = extra.meal;
@@ -1637,60 +1698,11 @@ class EssensplanerPanel extends HTMLElement {
 
       exChip.appendChild(exText);
 
-      if (exPersons.length > 0) {
-        const badges = document.createElement("span");
-        badges.className = "person-badges";
-        for (const pid of exPersons) {
-          const p = persons.find((x) => x.id === pid);
-          if (!p) continue;
-          badges.appendChild(this._createPersonBadge(p));
-        }
-        exChip.appendChild(badges);
-      }
-
-      if (persons.length > 0 && exPersons.length === 0) {
-        const pBtn = document.createElement("button");
-        pBtn.className = "person-btn";
-        pBtn.title = "Person(en) zuordnen";
-        pBtn.innerHTML = `<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>`;
-        pBtn.addEventListener("click", (e) => {
-          e.stopPropagation();
-          this.shadowRoot.querySelectorAll(".person-popover").forEach((el) => el.remove());
-          const pop = document.createElement("div");
-          pop.className = "person-popover";
-          for (const p of persons) {
-            const isSel = exPersons.includes(p.id);
-            const opt = document.createElement("button");
-            opt.className = `person-option${isSel ? " selected" : ""}`;
-            opt.appendChild(this._createPersonBadge(p));
-            const nameSpan = document.createElement("span");
-            nameSpan.textContent = p.name;
-            opt.appendChild(nameSpan);
-            opt.addEventListener("click", () => {
-              const nextPersons = isSel ? exPersons.filter((x) => x !== p.id) : [...exPersons, p.id];
-              const next = [...extraMeals];
-              next[idx] = { ...extra, persons: nextPersons };
-              pop.remove();
-              this._setExtraMeals(dateStr, slot, next);
-            });
-            pop.appendChild(opt);
-          }
-          wrapper.appendChild(pop);
-          const closePop = (ev) => {
-            if (!wrapper.contains(ev.target)) {
-              pop.remove();
-              this.shadowRoot.removeEventListener("click", closePop);
-            }
-          };
-          setTimeout(() => this.shadowRoot.addEventListener("click", closePop), 0);
-        });
-        exChip.appendChild(pBtn);
-      }
-
       const exDel = document.createElement("button");
       exDel.className = "clear-btn";
       exDel.title = "Löschen";
       exDel.textContent = "×";
+      exDel.addEventListener("mousedown", (e) => e.preventDefault());
       exDel.addEventListener("click", () => {
         const next = [...extraMeals];
         next.splice(idx, 1);

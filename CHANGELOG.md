@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.1](https://github.com/d-shmt/NextPlate/compare/0.6.0...0.6.1) (2026-12-15)
+
+
+### Bug Fixes
+
+* guard panel registration against duplicate module loads ([0da3bfd](https://github.com/d-shmt/NextPlate/commit/0da3bfdf5dfcdd8b6e9e73d2d72aba9865c19eda))
+
 ## [0.6.0](https://github.com/d-shmt/NextPlate/compare/0.5.0...0.6.0) (2026-12-15)
 
 

@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.0](https://github.com/d-shmt/NextPlate/compare/0.4.0...0.5.0) (2026-12-15)
+
+
+### Features
+
+* accent dashboard elements with the NextPlate brand colour ([160448b](https://github.com/d-shmt/NextPlate/commit/160448b9b15920fd1adc73c58cc9d64507b6978a))
+
 ## [0.4.0](https://github.com/d-shmt/NextPlate/compare/0.3.1...0.4.0) (2026-12-15)
 
 

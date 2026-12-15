@@ -805,10 +805,27 @@ class NextPlatePanel extends HTMLElement {
           color: var(--primary-text-color, #fff);
           font-family: var(--paper-font-body1_-_font-family, Roboto, sans-serif);
           box-sizing: border-box;
+          /* NextPlate brand accents (logo.svg): rust -> mauve -> plum */
+          --np-rust: #8a2f20;
+          --np-mauve: #a2565f;
+          --np-rose: #b9737f;
+          --np-plum: #e2aedd;
+          --np-accent: #e2aedd;
+          --np-on-accent: #2e0e02;
+          --np-accent-soft: rgba(226, 174, 221, 0.16);
+          --np-accent-mid: rgba(226, 174, 221, 0.5);
+          --np-accent-ring: rgba(226, 174, 221, 0.35);
+          --np-bar-fill: linear-gradient(90deg, #a2565f, #e2aedd);
         }
         :host([light]) {
           background: var(--primary-background-color, #f4f6f8);
           color: var(--primary-text-color, #212121);
+          --np-accent: #8a2f20;
+          --np-on-accent: #ffffff;
+          --np-accent-soft: rgba(138, 47, 32, 0.10);
+          --np-accent-mid: rgba(138, 47, 32, 0.45);
+          --np-accent-ring: rgba(138, 47, 32, 0.18);
+          --np-bar-fill: linear-gradient(90deg, #8a2f20, #a2565f);
         }
         .toolbar {
           display: flex;
@@ -843,13 +860,13 @@ class NextPlatePanel extends HTMLElement {
           font-weight: 600;
           padding: 4px 10px;
           border-radius: 999px;
-          background: rgba(255, 255, 255, 0.18);
+          background: var(--np-accent-soft);
           letter-spacing: 0.02em;
           white-space: nowrap;
           flex-shrink: 0;
         }
         :host([light]) .week-badge {
-          background: rgba(0, 0, 0, 0.1);
+          background: var(--np-accent-soft);
         }
         .nav {
           display: flex;
@@ -933,8 +950,8 @@ class NextPlatePanel extends HTMLElement {
           box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
         }
         .card.today {
-          border-color: var(--primary-color, #03a9f4);
-          box-shadow: 0 0 0 1px var(--primary-color, #03a9f4);
+          border-color: var(--np-accent);
+          box-shadow: 0 0 0 1px var(--np-accent);
         }
         .day-header {
           display: flex;
@@ -947,8 +964,8 @@ class NextPlatePanel extends HTMLElement {
           font-size: 11px;
           padding: 2px 8px;
           border-radius: 999px;
-          background: var(--primary-color, #03a9f4);
-          color: #fff;
+          background: var(--np-accent);
+          color: var(--np-on-accent);
         }
         .slot {
           display: flex;
@@ -990,10 +1007,10 @@ class NextPlatePanel extends HTMLElement {
           bottom: -2px;
           width: 2px;
           border-radius: 2px;
-          background: var(--divider-color, rgba(255, 255, 255, 0.28));
+          background: var(--np-accent-mid);
         }
         :host([light]) .input-row.extra::before {
-          background: var(--divider-color, rgba(0, 0, 0, 0.16));
+          background: var(--np-accent-mid);
         }
         .person-slot {
           display: inline-flex;
@@ -1023,7 +1040,7 @@ class NextPlatePanel extends HTMLElement {
         .add-meal-btn:hover,
         .add-meal-btn:focus-visible {
           opacity: 1;
-          color: var(--primary-color, #03a9f4);
+          color: var(--np-accent);
         }
         :host([light]) .add-meal-btn {
           color: var(--secondary-text-color, #666);
@@ -1045,8 +1062,8 @@ class NextPlatePanel extends HTMLElement {
           color: var(--primary-text-color, #212121);
         }
         input[type="text"]:focus {
-          border-color: var(--primary-color, #03a9f4);
-          box-shadow: 0 0 0 2px rgba(3, 169, 244, 0.15);
+          border-color: var(--np-accent);
+          box-shadow: 0 0 0 2px var(--np-accent-ring);
         }
         .clear-btn {
           background: transparent;
@@ -1066,10 +1083,10 @@ class NextPlatePanel extends HTMLElement {
           background: rgba(244, 67, 54, 0.12);
         }
         .slot.drag-over .input-row {
-          outline: 2px dashed var(--primary-color, #03a9f4);
+          outline: 2px dashed var(--np-accent);
           outline-offset: 2px;
           border-radius: 8px;
-          background: rgba(3, 169, 244, 0.08);
+          background: var(--np-accent-soft);
         }
         .meal-chip {
           flex: 1;
@@ -1093,7 +1110,7 @@ class NextPlatePanel extends HTMLElement {
           color: var(--primary-text-color, #212121);
         }
         .meal-chip:hover {
-          border-color: var(--primary-color, #03a9f4);
+          border-color: var(--np-accent);
         }
         .meal-chip.dragging {
           opacity: 0.45;
@@ -1224,8 +1241,9 @@ class NextPlatePanel extends HTMLElement {
           color: var(--secondary-text-color, #666);
         }
         .icon-btn.active {
-          background: rgba(255, 255, 255, 0.34);
-          box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.45);
+          background: var(--np-accent);
+          color: var(--np-on-accent);
+          box-shadow: 0 0 0 1px var(--np-accent);
         }
         .stats-view {
           display: none;
@@ -1270,7 +1288,7 @@ class NextPlatePanel extends HTMLElement {
         .kpi-value {
           font-size: 26px;
           font-weight: 600;
-          color: var(--primary-color, #03a9f4);
+          color: var(--np-accent);
           line-height: 1.15;
         }
         .kpi-sub {
@@ -1320,7 +1338,7 @@ class NextPlatePanel extends HTMLElement {
         .bar-fill {
           height: 100%;
           border-radius: 999px;
-          background: var(--primary-color, #03a9f4);
+          background: var(--np-bar-fill);
         }
         .bar-val {
           font-variant-numeric: tabular-nums;
@@ -1382,8 +1400,8 @@ class NextPlatePanel extends HTMLElement {
           flex-shrink: 0;
         }
         .person-btn:hover {
-          color: var(--primary-color, #03a9f4);
-          background: rgba(3, 169, 244, 0.12);
+          color: var(--np-accent);
+          background: var(--np-accent-soft);
         }
         .slot {
           position: relative;
@@ -1418,11 +1436,11 @@ class NextPlatePanel extends HTMLElement {
           text-align: left;
         }
         .person-option:hover {
-          background: rgba(3, 169, 244, 0.14);
+          background: var(--np-accent-soft);
         }
         .person-option.selected {
           font-weight: 600;
-          color: var(--primary-color, #03a9f4);
+          color: var(--np-accent);
         }
         .add-extra-btn {
           background: transparent;
@@ -1440,8 +1458,8 @@ class NextPlatePanel extends HTMLElement {
           padding: 0;
         }
         .add-extra-btn:hover {
-          color: var(--primary-color, #03a9f4);
-          border-color: var(--primary-color, #03a9f4);
+          color: var(--np-accent);
+          border-color: var(--np-accent);
         }
       </style>
       <div class="toolbar">

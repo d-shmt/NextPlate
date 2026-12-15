@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.0](https://github.com/d-shmt/NextPlate/compare/0.6.1...0.7.0) (2026-12-15)
+
+
+### Features
+
+* sync the meal stash in the backend and surface long-unused dishes ([02efa7f](https://github.com/d-shmt/NextPlate/commit/02efa7fda1b27e968c3786d9efaa1c41cb71a880))
+
 ## [0.6.1](https://github.com/d-shmt/NextPlate/compare/0.6.0...0.6.1) (2026-12-15)
 
 

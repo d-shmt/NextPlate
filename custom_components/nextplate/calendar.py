@@ -1,4 +1,4 @@
-"""Calendar platform for Essensplaner."""
+"""Calendar platform for NextPlate."""
 from __future__ import annotations
 
 from datetime import date, datetime, time, timedelta
@@ -10,15 +10,15 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.util import dt as dt_util
 
 from .const import (
-    ABEND_END,
-    ABEND_START,
+    DINNER_END,
+    DINNER_START,
     DOMAIN,
-    MITTAG_END,
-    MITTAG_START,
-    SLOT_ABEND,
-    SLOT_MITTAG,
+    LUNCH_END,
+    LUNCH_START,
+    SLOT_DINNER,
+    SLOT_LUNCH,
 )
-from .store import EssensplanerStore
+from .store import NextPlateStore
 
 
 async def async_setup_entry(
@@ -26,20 +26,20 @@ async def async_setup_entry(
     entry: ConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
-    """Set up the Essensplaner calendar platform."""
-    store: EssensplanerStore = hass.data[DOMAIN]["store"]
-    async_add_entities([EssensplanerCalendarEntity(store)])
+    """Set up the NextPlate calendar platform."""
+    store: NextPlateStore = hass.data[DOMAIN]["store"]
+    async_add_entities([NextPlateCalendarEntity(store)])
 
 
-class EssensplanerCalendarEntity(CalendarEntity):
-    """Calendar entity representing Mittag and Abend meals."""
+class NextPlateCalendarEntity(CalendarEntity):
+    """Calendar entity representing lunch and dinner meals."""
 
     _attr_has_entity_name = False
     _attr_name = "NextPlate"
     _attr_unique_id = f"{DOMAIN}_calendar"
     _attr_icon = "mdi:silverware-fork-knife"
 
-    def __init__(self, store: EssensplanerStore) -> None:
+    def __init__(self, store: NextPlateStore) -> None:
         """Initialize the calendar entity."""
         self._store = store
         self._unsub_listener = None
@@ -94,8 +94,8 @@ class EssensplanerCalendarEntity(CalendarEntity):
         while current_day <= last_day:
             day_meals = self._store.get_day(current_day)
             for slot, start_hm, end_hm, label in (
-                (SLOT_MITTAG, MITTAG_START, MITTAG_END, "Mittag"),
-                (SLOT_ABEND, ABEND_START, ABEND_END, "Abend"),
+                (SLOT_LUNCH, LUNCH_START, LUNCH_END, "Lunch"),
+                (SLOT_DINNER, DINNER_START, DINNER_END, "Dinner"),
             ):
                 ev_start = datetime.combine(
                     current_day, time(*start_hm), tzinfo=tz

@@ -1,4 +1,4 @@
-"""Config flow for Essensplaner integration."""
+"""Config flow for the NextPlate integration."""
 from __future__ import annotations
 
 from typing import Any
@@ -8,8 +8,8 @@ from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
 from .const import DOMAIN
 
 
-class EssensplanerConfigFlow(ConfigFlow, domain=DOMAIN):
-    """Handle a config flow for Essensplaner."""
+class NextPlateConfigFlow(ConfigFlow, domain=DOMAIN):
+    """Handle a config flow for NextPlate."""
 
     VERSION = 1
 

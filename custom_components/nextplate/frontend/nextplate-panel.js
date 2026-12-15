@@ -1,4 +1,56 @@
-class EssensplanerPanel extends HTMLElement {
+// UI strings. English is the source language and fallback; add a locale
+// entry here to localise the panel (dates/numbers always follow the
+// Home Assistant profile locale via _locale()).
+const I18N = {
+  en: {
+    prevWeek: "Previous week",
+    nextWeek: "Next week",
+    today: "Today",
+    mealStash: "Meal stash",
+    statistics: "Statistics",
+    close: "Close",
+    filterMeals: "Filter saved meals…",
+    noMatchingMeals: "No matching meals found.",
+    noSavedMeals: "No meals saved yet.",
+    removeFromStash: "Remove from meal stash",
+    dragToSlot: "Drag into a day/slot or click to edit",
+    all: "All",
+    noPersonHousehold: "No person (household)",
+    changePersons: "Change person assignment",
+    assignPerson: "Assign person",
+    addAnotherMeal: "Add another meal",
+    planSlot: "Plan {slot}…",
+    delete: "Delete",
+    cancel: "Cancel",
+    dragOrEdit: "Drag to move or click to edit",
+    mealFor: "Meal for {names}…",
+    anotherMeal: "Another meal…",
+    week: "Week {week}",
+    lunch: "Lunch",
+    dinner: "Dinner",
+    statsTitle: "Statistics & metrics",
+    totalMeals: "Total meals",
+    lunchDinnerCounts: "{lunch} lunch · {dinner} dinner",
+    plannedDays: "Planned days",
+    completeDays: "{n}× complete ({pct}%)",
+    distinctMeals: "Different meals",
+    diversity: "Diversity: {pct}%",
+    carryOverRate: "Carry-over rate",
+    carryOverOf: "{n} of {total} dinners",
+    planningStreak: "Planning streak",
+    streakRecord: "Record: {n} days in a row",
+    savedSuggestions: "saved suggestions",
+    topMeals: "Top 10 meals",
+    weekdayDistribution: "Distribution by weekday",
+    monthlyTrend: "Monthly trend",
+    peopleDistribution: "Distribution by person",
+    household: "Everyone (household)",
+    mealsCount: "{n} meals",
+    noDataYet: "No data yet.",
+  },
+};
+
+class NextPlatePanel extends HTMLElement {
   constructor() {
     super();
     this.attachShadow({ mode: "open" });
@@ -22,6 +74,19 @@ class EssensplanerPanel extends HTMLElement {
       this._subscribeUpdates();
     }
     this._updateTheme();
+  }
+
+  _locale() {
+    return this._hass?.locale?.language || this._hass?.language || "en";
+  }
+
+  _t(key, params = {}) {
+    const dict = I18N[this._locale().split("-")[0]] || I18N.en;
+    let text = dict[key] || I18N.en[key] || key;
+    for (const [name, value] of Object.entries(params)) {
+      text = text.replaceAll(`{${name}}`, String(value));
+    }
+    return text;
   }
 
   _updateTheme() {
@@ -51,7 +116,7 @@ class EssensplanerPanel extends HTMLElement {
         "nextplate_updated"
       );
     } catch (err) {
-      console.error("Essensplaner: Fehler bei Live-Sync", err);
+      console.error("NextPlate: live sync failed", err);
     }
   }
 
@@ -68,7 +133,7 @@ class EssensplanerPanel extends HTMLElement {
   }
 
   _formatDisplay(d) {
-    return d.toLocaleDateString("de-DE", {
+    return d.toLocaleDateString(this._locale(), {
       weekday: "short",
       day: "2-digit",
       month: "2-digit",
@@ -109,7 +174,7 @@ class EssensplanerPanel extends HTMLElement {
         this._renderStats();
       }
     } catch (err) {
-      console.error("Essensplaner: Fehler beim Laden", err);
+      console.error("NextPlate: failed to load meals", err);
     }
   }
 
@@ -173,7 +238,7 @@ class EssensplanerPanel extends HTMLElement {
 
       const allBtn = document.createElement("button");
       allBtn.className = `person-option${assignedPersons.length === 0 ? " selected" : ""}`;
-      allBtn.textContent = "Keine Person (Haushalt)";
+      allBtn.textContent = this._t("noPersonHousehold");
       allBtn.addEventListener("mousedown", (e) => e.preventDefault());
       allBtn.addEventListener("click", () => {
         pop.remove();
@@ -216,7 +281,7 @@ class EssensplanerPanel extends HTMLElement {
       const badges = document.createElement("span");
       badges.className = "person-badges";
       badges.style.cursor = "pointer";
-      badges.title = "Person(en) ändern";
+      badges.title = this._t("changePersons");
       for (const pid of assignedPersons) {
         const p = persons.find((x) => x.id === pid);
         if (!p) continue;
@@ -227,8 +292,8 @@ class EssensplanerPanel extends HTMLElement {
     if (!control) {
       control = document.createElement("button");
       control.className = "person-btn add-person";
-      control.title = "Person zuordnen";
-      control.setAttribute("aria-label", "Person zuordnen");
+      control.title = this._t("assignPerson");
+      control.setAttribute("aria-label", this._t("assignPerson"));
       control.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M15 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm-9-2V7H4v3H1v2h3v3h2v-3h3v-2H6zm9 4c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>`;
     }
     control.addEventListener("mousedown", (e) => e.preventDefault());
@@ -267,7 +332,7 @@ class EssensplanerPanel extends HTMLElement {
     if (!sel) return;
     const persons = this._getPersons();
     const current = this._selectedPerson;
-    sel.innerHTML = `<option value="">Alle</option>`;
+    sel.innerHTML = `<option value="">${this._t("all")}</option>`;
     for (const p of persons) {
       const opt = document.createElement("option");
       opt.value = p.id;
@@ -360,7 +425,7 @@ class EssensplanerPanel extends HTMLElement {
     const lowerSet = new Set(existing.map((i) => i.toLowerCase()));
     let changed = false;
     for (const dayMeals of Object.values(this._meals)) {
-      for (const slot of ["mittag", "abend"]) {
+      for (const slot of ["lunch", "dinner"]) {
         const val = (dayMeals?.[slot] || "").trim();
         if (val && !lowerSet.has(val.toLowerCase())) {
           existing.push(val);
@@ -397,7 +462,7 @@ class EssensplanerPanel extends HTMLElement {
       date: dateStr,
       slot,
       meal: trimmed,
-      carry_over: slot === "abend",
+      carry_over: slot === "dinner",
     });
     await this._loadMeals();
   }
@@ -437,7 +502,7 @@ class EssensplanerPanel extends HTMLElement {
       date: dstDate,
       slot: dstSlot,
       meal: srcMeal,
-      carry_over: dstSlot === "abend",
+      carry_over: dstSlot === "dinner",
     });
 
     if (dstMeal && dstMeal.trim()) {
@@ -445,7 +510,7 @@ class EssensplanerPanel extends HTMLElement {
         date: srcDate,
         slot: srcSlot,
         meal: dstMeal.trim(),
-        carry_over: srcSlot === "abend",
+        carry_over: srcSlot === "dinner",
       });
     } else {
       await this._hass.callService("nextplate", "delete_meal", {
@@ -503,7 +568,7 @@ class EssensplanerPanel extends HTMLElement {
           flex: 1 1 auto;
           overflow: hidden;
         }
-        .kw-badge {
+        .week-badge {
           font-size: 13px;
           font-weight: 600;
           padding: 4px 10px;
@@ -513,7 +578,7 @@ class EssensplanerPanel extends HTMLElement {
           white-space: nowrap;
           flex-shrink: 0;
         }
-        :host([light]) .kw-badge {
+        :host([light]) .week-badge {
           background: rgba(0, 0, 0, 0.1);
         }
         .nav {
@@ -552,7 +617,7 @@ class EssensplanerPanel extends HTMLElement {
           .title-group {
             gap: 6px;
           }
-          .kw-badge {
+          .week-badge {
             font-size: 11px;
             padding: 2px 6px;
           }
@@ -1112,26 +1177,26 @@ class EssensplanerPanel extends HTMLElement {
       <div class="toolbar">
         <div class="title-group">
           <h1>NextPlate</h1>
-          <span class="kw-badge" id="kw-badge"></span>
+          <span class="week-badge" id="week-badge"></span>
         </div>
         <div class="nav">
-          <button id="prev-week" class="icon-btn" title="Vorherige Woche" aria-label="Vorherige Woche">
+          <button id="prev-week" class="icon-btn" title="${this._t("prevWeek")}" aria-label="${this._t("prevWeek")}">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
               <path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z"/>
             </svg>
           </button>
-          <button id="today-btn">Heute</button>
-          <button id="next-week" class="icon-btn" title="Nächste Woche" aria-label="Nächste Woche">
+          <button id="today-btn">${this._t("today")}</button>
+          <button id="next-week" class="icon-btn" title="${this._t("nextWeek")}" aria-label="${this._t("nextWeek")}">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
               <path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/>
             </svg>
           </button>
-          <button id="history-btn" class="icon-btn" title="Zwischenspeicher" aria-label="Zwischenspeicher">
+          <button id="history-btn" class="icon-btn" title="${this._t("mealStash")}" aria-label="${this._t("mealStash")}">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
               <path d="M19 3h-4.18C14.4 1.84 13.3 1 12 1s-2.4.84-2.82 2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 0c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1zm2 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z"/>
             </svg>
           </button>
-          <button id="stats-btn" class="icon-btn" title="Statistik" aria-label="Statistik">
+          <button id="stats-btn" class="icon-btn" title="${this._t("statistics")}" aria-label="${this._t("statistics")}">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
               <path d="M5 9.2h3V19H5V9.2zM10.6 5h2.8v14h-2.8V5zm5.6 8H19v6h-2.8v-6z"/>
             </svg>
@@ -1146,10 +1211,10 @@ class EssensplanerPanel extends HTMLElement {
       <div class="history-backdrop" id="history-backdrop"></div>
       <div class="history-drawer" id="history-drawer">
         <div class="history-header">
-          <h2>Zwischenspeicher</h2>
-          <button class="clear-btn" id="history-close" title="Schließen">×</button>
+          <h2>${this._t("mealStash")}</h2>
+          <button class="clear-btn" id="history-close" title="${this._t("close")}">×</button>
         </div>
-        <input type="text" id="history-search" placeholder="Gespeicherte Gerichte filtern…" />
+        <input type="text" id="history-search" placeholder="${this._t("filterMeals")}" />
         <div class="history-list" id="history-list"></div>
       </div>
     `;
@@ -1215,8 +1280,8 @@ class EssensplanerPanel extends HTMLElement {
 
     const entries = Object.entries(this._meals || {}).sort(([a], [b]) => a.localeCompare(b));
     let totalMeals = 0;
-    let mittagCount = 0;
-    let abendCount = 0;
+    let lunchCount = 0;
+    let dinnerCount = 0;
     let fullDays = 0;
     let plannedDays = 0;
     let carryOvers = 0;
@@ -1224,38 +1289,38 @@ class EssensplanerPanel extends HTMLElement {
 
     const dishCounts = new Map();
     const dishLabels = new Map();
-    const weekdayCounts = [0, 0, 0, 0, 0, 0, 0]; // Mo..So
+    const weekdayCounts = [0, 0, 0, 0, 0, 0, 0]; // Mon..Sun
     const monthCounts = new Map();
     const personCounts = new Map();
     let householdMeals = 0;
     const personsList = this._getPersons();
 
     for (const [iso, dayMeals] of entries) {
-      const m = (dayMeals?.mittag || "").trim();
-      const a = (dayMeals?.abend || "").trim();
-      const mExtra = dayMeals?.mittag_extra || [];
-      const aExtra = dayMeals?.abend_extra || [];
+      const m = (dayMeals?.lunch || "").trim();
+      const a = (dayMeals?.dinner || "").trim();
+      const mExtra = dayMeals?.lunch_extra || [];
+      const aExtra = dayMeals?.dinner_extra || [];
       if (!m && !a && mExtra.length === 0 && aExtra.length === 0) continue;
 
       plannedDays++;
       if (m && a) fullDays++;
 
       const d = new Date(`${iso}T00:00:00`);
-      const wd = (d.getDay() + 6) % 7; // 0=Mo .. 6=So
+      const wd = (d.getDay() + 6) % 7; // 0=Mon .. 6=Sun
       const monthKey = iso.slice(0, 7);
 
       const allSlotItems = [
-        ...(m ? [{ slot: "mittag", val: m, persons: dayMeals?.mittag_persons || [] }] : []),
-        ...mExtra.map((x) => ({ slot: "mittag", val: (x.meal || "").trim(), persons: x.persons || [] })),
-        ...(a ? [{ slot: "abend", val: a, persons: dayMeals?.abend_persons || [] }] : []),
-        ...aExtra.map((x) => ({ slot: "abend", val: (x.meal || "").trim(), persons: x.persons || [] })),
+        ...(m ? [{ slot: "lunch", val: m, persons: dayMeals?.lunch_persons || [] }] : []),
+        ...mExtra.map((x) => ({ slot: "lunch", val: (x.meal || "").trim(), persons: x.persons || [] })),
+        ...(a ? [{ slot: "dinner", val: a, persons: dayMeals?.dinner_persons || [] }] : []),
+        ...aExtra.map((x) => ({ slot: "dinner", val: (x.meal || "").trim(), persons: x.persons || [] })),
       ];
 
       for (const { slot, val, persons } of allSlotItems) {
         if (!val) continue;
         totalMeals++;
-        if (slot === "mittag") mittagCount++;
-        else abendCount++;
+        if (slot === "lunch") lunchCount++;
+        else dinnerCount++;
 
         weekdayCounts[wd]++;
         monthCounts.set(monthKey, (monthCounts.get(monthKey) || 0) + 1);
@@ -1276,8 +1341,8 @@ class EssensplanerPanel extends HTMLElement {
       if (a) {
         carryOverEligible++;
         const nextIso = this._formatIso(this._addDays(d, 1));
-        const nextMittag = (this._meals[nextIso]?.mittag || "").trim();
-        if (nextMittag && nextMittag.toLowerCase() === a.toLowerCase()) {
+        const nextLunch = (this._meals[nextIso]?.lunch || "").trim();
+        if (nextLunch && nextLunch.toLowerCase() === a.toLowerCase()) {
           carryOvers++;
         }
       }
@@ -1286,7 +1351,7 @@ class EssensplanerPanel extends HTMLElement {
     // Streaks (consecutive planned days)
     const plannedSet = new Set(
       entries
-        .filter(([, dm]) => (dm?.mittag || "").trim() || (dm?.abend || "").trim())
+        .filter(([, dm]) => (dm?.lunch || "").trim() || (dm?.dinner || "").trim())
         .map(([iso]) => iso)
     );
     let longestStreak = 0;
@@ -1321,7 +1386,17 @@ class EssensplanerPanel extends HTMLElement {
       .slice(0, 10);
     const maxDish = topDishes[0]?.[1] || 1;
 
-    const weekdays = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"];
+    // 2024-01-01 was a Monday; index 0..6 matches weekdayCounts (Mon..Sun).
+    const weekdays = Array.from({ length: 7 }, (_, i) =>
+      new Date(2024, 0, 1 + i).toLocaleDateString(this._locale(), { weekday: "long" })
+    );
+    const formatMonth = (key) => {
+      const [year, month] = key.split("-").map(Number);
+      return new Date(year, month - 1, 1).toLocaleDateString(this._locale(), {
+        month: "short",
+        year: "numeric",
+      });
+    };
     const maxWd = Math.max(...weekdayCounts, 1);
 
     const months = Array.from(monthCounts.entries()).sort((a, b) => b[0].localeCompare(a[0])).slice(0, 6);
@@ -1339,71 +1414,71 @@ class EssensplanerPanel extends HTMLElement {
           </div>`
             )
             .join("")
-        : `<div class="kpi-sub">Noch keine Daten vorhanden.</div>`;
+        : `<div class="kpi-sub">${this._t("noDataYet")}</div>`;
 
     container.innerHTML = `
       <div class="stats-header">
-        <h2>Statistik &amp; Kennzahlen</h2>
+        <h2>${this._t("statsTitle")}</h2>
       </div>
       <div class="stats-kpis">
         <div class="kpi-card">
-          <span class="kpi-label">Mahlzeiten gesamt</span>
+          <span class="kpi-label">${this._t("totalMeals")}</span>
           <span class="kpi-value">${totalMeals}</span>
-          <span class="kpi-sub">${mittagCount} Mittag · ${abendCount} Abend</span>
+          <span class="kpi-sub">${this._t("lunchDinnerCounts", { lunch: lunchCount, dinner: dinnerCount })}</span>
         </div>
         <div class="kpi-card">
-          <span class="kpi-label">Geplante Tage</span>
+          <span class="kpi-label">${this._t("plannedDays")}</span>
           <span class="kpi-value">${plannedDays}</span>
-          <span class="kpi-sub">${fullDays}× komplett (${fullDaysPct}%)</span>
+          <span class="kpi-sub">${this._t("completeDays", { n: fullDays, pct: fullDaysPct })}</span>
         </div>
         <div class="kpi-card">
-          <span class="kpi-label">Verschiedene Gerichte</span>
+          <span class="kpi-label">${this._t("distinctMeals")}</span>
           <span class="kpi-value">${uniqueDishes}</span>
-          <span class="kpi-sub">Vielfalt-Quote: ${diversityPct}%</span>
+          <span class="kpi-sub">${this._t("diversity", { pct: diversityPct })}</span>
         </div>
         <div class="kpi-card">
-          <span class="kpi-label">Carry-Over-Quote</span>
+          <span class="kpi-label">${this._t("carryOverRate")}</span>
           <span class="kpi-value">${carryPct}%</span>
-          <span class="kpi-sub">${carryOvers} von ${carryOverEligible} Abenden</span>
+          <span class="kpi-sub">${this._t("carryOverOf", { n: carryOvers, total: carryOverEligible })}</span>
         </div>
         <div class="kpi-card">
-          <span class="kpi-label">Planungs-Streak</span>
+          <span class="kpi-label">${this._t("planningStreak")}</span>
           <span class="kpi-value">${currentStreak}d</span>
-          <span class="kpi-sub">Rekord: ${longestStreak} Tage in Folge</span>
+          <span class="kpi-sub">${this._t("streakRecord", { n: longestStreak })}</span>
         </div>
         <div class="kpi-card">
-          <span class="kpi-label">Zwischenspeicher</span>
+          <span class="kpi-label">${this._t("mealStash")}</span>
           <span class="kpi-value">${historyCount}</span>
-          <span class="kpi-sub">gespeicherte Vorschläge</span>
+          <span class="kpi-sub">${this._t("savedSuggestions")}</span>
         </div>
       </div>
       <div class="stats-sections">
         <div class="stats-card">
-          <h3>Top 10 Gerichte</h3>
+          <h3>${this._t("topMeals")}</h3>
           ${renderBars(
             topDishes.map(([k, c]) => [dishLabels.get(k), c, `${c}× (${Math.round((c / (totalMeals || 1)) * 100)}%)`]),
             maxDish
           )}
         </div>
         <div class="stats-card">
-          <h3>Wochentags-Verteilung</h3>
+          <h3>${this._t("weekdayDistribution")}</h3>
           ${renderBars(
             weekdays.map((name, i) => [name, weekdayCounts[i], `${weekdayCounts[i]}×`]),
             maxWd
           )}
         </div>
         <div class="stats-card">
-          <h3>Monats-Verlauf</h3>
+          <h3>${this._t("monthlyTrend")}</h3>
           ${renderBars(
-            months.map(([m, c]) => [m, c, `${c} Mahlzeiten`]),
+            months.map(([m, c]) => [formatMonth(m), c, this._t("mealsCount", { n: c })]),
             maxMonth
           )}
         </div>
         <div class="stats-card">
-          <h3>Personen-Verteilung</h3>
+          <h3>${this._t("peopleDistribution")}</h3>
           ${renderBars(
             [
-              ["Alle (Haushalt)", householdMeals, `${householdMeals}×`],
+              [this._t("household"), householdMeals, `${householdMeals}×`],
               ...personsList.map((p) => {
                 const c = personCounts.get(p.id) || 0;
                 return [p.name, c, `${c}×`];
@@ -1427,7 +1502,7 @@ class EssensplanerPanel extends HTMLElement {
     if (items.length === 0) {
       const empty = document.createElement("div");
       empty.className = "history-empty";
-      empty.textContent = query ? "Keine passenden Gerichte gefunden." : "Noch keine Gerichte gespeichert.";
+      empty.textContent = query ? this._t("noMatchingMeals") : this._t("noSavedMeals");
       listEl.appendChild(empty);
       return;
     }
@@ -1439,7 +1514,7 @@ class EssensplanerPanel extends HTMLElement {
       const chip = document.createElement("div");
       chip.className = "meal-chip";
       chip.draggable = true;
-      chip.title = "In einen Tag/Slot ziehen oder klicken zum Bearbeiten";
+      chip.title = this._t("dragToSlot");
 
       const handle = document.createElement("span");
       handle.className = "drag-handle";
@@ -1488,7 +1563,7 @@ class EssensplanerPanel extends HTMLElement {
 
       const delBtn = document.createElement("button");
       delBtn.className = "clear-btn";
-      delBtn.title = "Aus Zwischenspeicher entfernen";
+      delBtn.title = this._t("removeFromStash");
       delBtn.textContent = "×";
       delBtn.addEventListener("click", () => {
         this._removeFromHistory(meal);
@@ -1501,9 +1576,11 @@ class EssensplanerPanel extends HTMLElement {
   }
 
   _renderDays() {
-    const kwBadge = this.shadowRoot.getElementById("kw-badge");
-    if (kwBadge) {
-      kwBadge.textContent = `KW ${this._getIsoWeek(this._addDays(this._startDate, 1))}`;
+    const weekBadge = this.shadowRoot.getElementById("week-badge");
+    if (weekBadge) {
+      weekBadge.textContent = this._t("week", {
+        week: this._getIsoWeek(this._addDays(this._startDate, 1)),
+      });
     }
 
     const grid = this.shadowRoot.getElementById("days-grid");
@@ -1524,12 +1601,12 @@ class EssensplanerPanel extends HTMLElement {
       card.innerHTML = `
         <div class="day-header">
           <span>${this._formatDisplay(day)}</span>
-          ${isToday ? '<span class="today-badge">Heute</span>' : ""}
+          ${isToday ? `<span class="today-badge">${this._t("today")}</span>` : ""}
         </div>
       `;
 
-      card.appendChild(this._createSlotRow(iso, "mittag", "Mittag", dayMeals.mittag || "", dayMeals.mittag_persons || [], dayMeals.mittag_extra || []));
-      card.appendChild(this._createSlotRow(iso, "abend", "Abend", dayMeals.abend || "", dayMeals.abend_persons || [], dayMeals.abend_extra || []));
+      card.appendChild(this._createSlotRow(iso, "lunch", this._t("lunch"), dayMeals.lunch || "", dayMeals.lunch_persons || [], dayMeals.lunch_extra || []));
+      card.appendChild(this._createSlotRow(iso, "dinner", this._t("dinner"), dayMeals.dinner || "", dayMeals.dinner_persons || [], dayMeals.dinner_extra || []));
 
       grid.appendChild(card);
     }
@@ -1559,8 +1636,8 @@ class EssensplanerPanel extends HTMLElement {
       const addMealBtn = document.createElement("button");
       addMealBtn.type = "button";
       addMealBtn.className = "add-meal-btn";
-      addMealBtn.title = "Weitere Mahlzeit hinzufügen";
-      addMealBtn.setAttribute("aria-label", "Weitere Mahlzeit hinzufügen");
+      addMealBtn.title = this._t("addAnotherMeal");
+      addMealBtn.setAttribute("aria-label", this._t("addAnotherMeal"));
       addMealBtn.textContent = "+";
       addMealBtn.addEventListener("mousedown", (e) => e.preventDefault());
       addMealBtn.addEventListener("click", async () => {
@@ -1610,7 +1687,7 @@ class EssensplanerPanel extends HTMLElement {
       input.type = "text";
       input.setAttribute("list", "meal-suggestions");
       input.value = initialValue;
-      input.placeholder = `${label} planen…`;
+      input.placeholder = this._t("planSlot", { slot: label.toLowerCase() });
 
       const commit = () => {
         if (input.value.trim() !== lastSaved.trim()) {
@@ -1671,7 +1748,7 @@ class EssensplanerPanel extends HTMLElement {
       const chip = document.createElement("div");
       chip.className = "meal-chip";
       chip.draggable = true;
-      chip.title = "Ziehen zum Verschieben oder klicken zum Bearbeiten";
+      chip.title = this._t("dragOrEdit");
 
       const handle = document.createElement("span");
       handle.className = "drag-handle";
@@ -1711,7 +1788,7 @@ class EssensplanerPanel extends HTMLElement {
 
     const clearBtn = document.createElement("button");
     clearBtn.className = "clear-btn";
-    clearBtn.title = "Löschen";
+    clearBtn.title = this._t("delete");
     clearBtn.textContent = "×";
     clearBtn.addEventListener("mousedown", (e) => e.preventDefault());
     clearBtn.addEventListener("click", () => {
@@ -1753,7 +1830,7 @@ class EssensplanerPanel extends HTMLElement {
       const exChip = document.createElement("div");
       exChip.className = "meal-chip";
       exChip.draggable = true;
-      exChip.title = "Ziehen zum Verschieben oder klicken zum Bearbeiten";
+      exChip.title = this._t("dragOrEdit");
 
       const exHandle = document.createElement("span");
       exHandle.className = "drag-handle";
@@ -1811,7 +1888,7 @@ class EssensplanerPanel extends HTMLElement {
 
       const exDel = document.createElement("button");
       exDel.className = "clear-btn";
-      exDel.title = "Löschen";
+      exDel.title = this._t("delete");
       exDel.textContent = "×";
       exDel.addEventListener("mousedown", (e) => e.preventDefault());
       exDel.addEventListener("click", () => {
@@ -1840,7 +1917,7 @@ class EssensplanerPanel extends HTMLElement {
       const extraInput = document.createElement("input");
       extraInput.type = "text";
       extraInput.setAttribute("list", "meal-suggestions");
-      extraInput.placeholder = names ? `Mahlzeit für ${names}…` : "Weitere Mahlzeit…";
+      extraInput.placeholder = names ? this._t("mealFor", { names }) : this._t("anotherMeal");
       let saved = false;
       const commitExtra = () => {
         if (saved) return;
@@ -1875,7 +1952,7 @@ class EssensplanerPanel extends HTMLElement {
       const pendingCancel = document.createElement("button");
       pendingCancel.type = "button";
       pendingCancel.className = "clear-btn";
-      pendingCancel.title = "Abbrechen";
+      pendingCancel.title = this._t("cancel");
       pendingCancel.textContent = "×";
       pendingCancel.addEventListener("mousedown", (e) => e.preventDefault());
       pendingCancel.addEventListener("click", () => {
@@ -1891,4 +1968,4 @@ class EssensplanerPanel extends HTMLElement {
   }
 }
 
-customElements.define("nextplate-panel", EssensplanerPanel);
+customElements.define("nextplate-panel", NextPlatePanel);

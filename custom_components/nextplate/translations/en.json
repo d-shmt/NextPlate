@@ -2,12 +2,62 @@
   "config": {
     "step": {
       "user": {
-        "title": "Set up Essensplaner",
-        "description": "Do you want to add Essensplaner (including calendar and sidebar dashboard)?"
+        "title": "Set up NextPlate",
+        "description": "Do you want to add NextPlate (including calendar and sidebar dashboard)?"
       }
     },
     "abort": {
-      "already_configured": "Essensplaner is already configured."
+      "already_configured": "NextPlate is already configured."
+    }
+  },
+  "services": {
+    "set_meal": {
+      "name": "Plan meal",
+      "description": "Sets a meal for lunch or dinner. Setting dinner also fills the next day's lunch by default.",
+      "fields": {
+        "date": {
+          "name": "Date",
+          "description": "Date in YYYY-MM-DD format (default is today)."
+        },
+        "slot": {
+          "name": "Meal",
+          "description": "Lunch or dinner."
+        },
+        "meal": {
+          "name": "Meal",
+          "description": "Name of the meal."
+        },
+        "carry_over": {
+          "name": "Carry over to next lunch",
+          "description": "Copies the dinner to the next day's lunch."
+        }
+      }
+    },
+    "delete_meal": {
+      "name": "Delete meal",
+      "description": "Removes a planned meal for lunch or dinner.",
+      "fields": {
+        "date": {
+          "name": "Date",
+          "description": "Date in YYYY-MM-DD format (default is today)."
+        },
+        "slot": {
+          "name": "Meal",
+          "description": "Lunch or dinner."
+        },
+        "carry_over": {
+          "name": "Also delete next lunch",
+          "description": "Also deletes the carried-over next-day lunch if it is identical."
+        }
+      }
+    }
+  },
+  "selector": {
+    "meal_slot": {
+      "options": {
+        "lunch": "Lunch",
+        "dinner": "Dinner"
+      }
     }
   }
 }

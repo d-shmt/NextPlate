@@ -1,4 +1,4 @@
-"""The Essensplaner integration."""
+"""The NextPlate integration."""
 from __future__ import annotations
 
 from datetime import date
@@ -17,13 +17,15 @@ from homeassistant.util import dt as dt_util
 
 from .const import (
     DOMAIN,
+    LEGACY_SLOT_ALIASES,
     PANEL_ICON,
     PANEL_TITLE,
-    SLOT_ABEND,
+    SLOT_DINNER,
     STATIC_URL_PATH,
     VALID_SLOTS,
+    normalize_slot,
 )
-from .store import EssensplanerStore
+from .store import NextPlateStore
 
 PLATFORMS: list[Platform] = [Platform.CALENDAR]
 
@@ -33,7 +35,9 @@ SERVICE_DELETE_MEAL = "delete_meal"
 SET_MEAL_SCHEMA = vol.Schema(
     {
         vol.Optional("date"): cv.date,
-        vol.Required("slot", default=SLOT_ABEND): vol.In(VALID_SLOTS),
+        vol.Required("slot", default=SLOT_DINNER): vol.In(
+            (*VALID_SLOTS, *LEGACY_SLOT_ALIASES)
+        ),
         vol.Required("meal"): cv.string,
         vol.Optional("carry_over", default=True): cv.boolean,
     }
@@ -49,8 +53,8 @@ DELETE_MEAL_SCHEMA = vol.Schema(
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
-    """Set up Essensplaner from a config entry."""
-    store = EssensplanerStore(hass)
+    """Set up NextPlate from a config entry."""
+    store = NextPlateStore(hass)
     await store.async_load()
 
     hass.data.setdefault(DOMAIN, {})
@@ -161,7 +165,7 @@ async def ws_get_meals(
     msg: dict[str, Any],
 ) -> None:
     """Return all planned meals over WebSocket."""
-    store: EssensplanerStore = hass.data[DOMAIN]["store"]
+    store: NextPlateStore = hass.data[DOMAIN]["store"]
     connection.send_result(msg["id"], {"meals": store.get_all_meals()})
 
 
@@ -169,7 +173,7 @@ async def ws_get_meals(
     {
         vol.Required("type"): "nextplate/set_persons",
         vol.Required("date"): str,
-        vol.Required("slot"): vol.In(["mittag", "abend"]),
+        vol.Required("slot"): vol.In((*VALID_SLOTS, *LEGACY_SLOT_ALIASES)),
         vol.Required("persons"): [str],
     }
 )
@@ -180,9 +184,9 @@ async def ws_set_persons(
     msg: dict[str, Any],
 ) -> None:
     """Set or clear optional person assignments for a meal slot."""
-    store: EssensplanerStore = hass.data[DOMAIN]["store"]
+    store: NextPlateStore = hass.data[DOMAIN]["store"]
     day_key = msg["date"]
-    key = f"{msg['slot']}_persons"
+    key = f"{normalize_slot(msg['slot'])}_persons"
     day_data = store._data.setdefault(day_key, {})
     persons = [p for p in msg["persons"] if p]
     if persons:
@@ -198,7 +202,7 @@ async def ws_set_persons(
     {
         vol.Required("type"): "nextplate/set_extra_meals",
         vol.Required("date"): str,
-        vol.Required("slot"): vol.In(["mittag", "abend"]),
+        vol.Required("slot"): vol.In((*VALID_SLOTS, *LEGACY_SLOT_ALIASES)),
         vol.Required("extras"): [
             vol.Schema(
                 {
@@ -216,9 +220,9 @@ async def ws_set_extra_meals(
     msg: dict[str, Any],
 ) -> None:
     """Set or clear extra meals for a given day and slot."""
-    store: EssensplanerStore = hass.data[DOMAIN]["store"]
+    store: NextPlateStore = hass.data[DOMAIN]["store"]
     day_key = msg["date"]
-    key = f"{msg['slot']}_extra"
+    key = f"{normalize_slot(msg['slot'])}_extra"
     day_data = store._data.setdefault(day_key, {})
     extras = [
         {"meal": item["meal"].strip(), "persons": [p for p in item.get("persons", []) if p]}

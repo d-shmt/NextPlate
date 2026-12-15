@@ -1,4 +1,4 @@
-"""Persistent storage and meal-planning logic for Essensplaner."""
+"""Persistent storage and meal-planning logic for NextPlate."""
 from __future__ import annotations
 
 from collections.abc import Callable
@@ -8,10 +8,17 @@ from typing import Any
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.storage import Store
 
-from .const import SLOT_ABEND, SLOT_MITTAG, STORAGE_KEY, STORAGE_VERSION, VALID_SLOTS
+from .const import (
+    SLOT_DINNER,
+    SLOT_LUNCH,
+    STORAGE_KEY,
+    STORAGE_VERSION,
+    VALID_SLOTS,
+    normalize_slot,
+)
 
 
-class EssensplanerStore:
+class NextPlateStore:
     """Manage meal plan data in Home Assistant storage."""
 
     def __init__(self, hass: HomeAssistant) -> None:
@@ -30,6 +37,30 @@ class EssensplanerStore:
             self._data = stored["meals"]
         else:
             self._data = {}
+        if self._migrate_legacy_keys():
+            await self.async_save()
+
+    # Slot keys stored by versions <= 0.1.1 -> canonical keys.
+    _LEGACY_KEY_MAP = {
+        "mittag": SLOT_LUNCH,
+        "abend": SLOT_DINNER,
+        "mittag_persons": f"{SLOT_LUNCH}_persons",
+        "abend_persons": f"{SLOT_DINNER}_persons",
+        "mittag_extra": f"{SLOT_LUNCH}_extra",
+        "abend_extra": f"{SLOT_DINNER}_extra",
+    }
+
+    def _migrate_legacy_keys(self) -> bool:
+        """Rewrite legacy German slot keys to the canonical English ones."""
+        migrated = False
+        for day_data in self._data.values():
+            if not isinstance(day_data, dict):
+                continue
+            for legacy_key, key in self._LEGACY_KEY_MAP.items():
+                if legacy_key in day_data:
+                    day_data.setdefault(key, day_data.pop(legacy_key))
+                    migrated = True
+        return migrated
 
     async def async_save(self) -> None:
         """Persist data to storage and notify listeners."""
@@ -64,9 +95,10 @@ class EssensplanerStore:
     ) -> None:
         """Set or clear a meal for a given day and slot.
 
-        When slot is 'abend' and carry_over is True, the next day's 'mittag'
+        When slot is 'dinner' and carry_over is True, the next day's 'lunch'
         is automatically updated to the same meal.
         """
+        slot = normalize_slot(slot)
         if slot not in VALID_SLOTS:
             raise ValueError(f"Invalid slot: {slot}")
 
@@ -79,9 +111,9 @@ class EssensplanerStore:
 
         self._data.setdefault(day_key, {})[slot] = cleaned
 
-        if slot == SLOT_ABEND and carry_over:
+        if slot == SLOT_DINNER and carry_over:
             next_day_key = (day + timedelta(days=1)).isoformat()
-            self._data.setdefault(next_day_key, {})[SLOT_MITTAG] = cleaned
+            self._data.setdefault(next_day_key, {})[SLOT_LUNCH] = cleaned
 
         await self.async_save()
 
@@ -92,6 +124,7 @@ class EssensplanerStore:
         carry_over: bool = False,
     ) -> None:
         """Delete a meal for a given day and slot."""
+        slot = normalize_slot(slot)
         if slot not in VALID_SLOTS:
             raise ValueError(f"Invalid slot: {slot}")
 
@@ -104,11 +137,11 @@ class EssensplanerStore:
         if not day_meals:
             self._data.pop(day_key, None)
 
-        if slot == SLOT_ABEND and carry_over:
+        if slot == SLOT_DINNER and carry_over:
             next_day_key = (day + timedelta(days=1)).isoformat()
             next_meals = self._data.get(next_day_key)
-            if next_meals and next_meals.get(SLOT_MITTAG) == old_meal:
-                next_meals.pop(SLOT_MITTAG, None)
+            if next_meals and next_meals.get(SLOT_LUNCH) == old_meal:
+                next_meals.pop(SLOT_LUNCH, None)
                 if not next_meals:
                     self._data.pop(next_day_key, None)
 

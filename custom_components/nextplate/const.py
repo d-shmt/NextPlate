@@ -1,18 +1,29 @@
-"""Constants for the Essensplaner integration."""
+"""Constants for the NextPlate integration."""
 
 DOMAIN = "nextplate"
 STORAGE_KEY = "nextplate_data"
 STORAGE_VERSION = 1
 
-SLOT_MITTAG = "mittag"
-SLOT_ABEND = "abend"
-VALID_SLOTS = (SLOT_MITTAG, SLOT_ABEND)
+SLOT_LUNCH = "lunch"
+SLOT_DINNER = "dinner"
+VALID_SLOTS = (SLOT_LUNCH, SLOT_DINNER)
+
+# Legacy German slot names used up to 0.1.1. Accepted everywhere a slot is
+# taken so existing automations keep working; stored data is migrated to the
+# keys above on load (see store.py).
+LEGACY_SLOT_ALIASES = {"mittag": SLOT_LUNCH, "abend": SLOT_DINNER}
+
+
+def normalize_slot(value: str) -> str:
+    """Map a legacy slot alias to its canonical slot value."""
+    return LEGACY_SLOT_ALIASES.get(value, value)
+
 
 # Default event times for the calendar entity (hour, minute)
-MITTAG_START = (12, 0)
-MITTAG_END = (13, 0)
-ABEND_START = (18, 30)
-ABEND_END = (19, 30)
+LUNCH_START = (12, 0)
+LUNCH_END = (13, 0)
+DINNER_START = (18, 30)
+DINNER_END = (19, 30)
 
 PANEL_URL = "/nextplate-panel"
 PANEL_TITLE = "NextPlate"

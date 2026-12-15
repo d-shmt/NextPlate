@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.6.0](https://github.com/d-shmt/NextPlate/compare/0.5.0...0.6.0) (2026-12-15)
+
+
+### Features
+
+* use NextPlate brand colours for person badges ([944c6f4](https://github.com/d-shmt/NextPlate/commit/944c6f4d5817c3a20fadb87e3ced105db1c4c5cd))
+
+
+### Bug Fixes
+
+* capitalise meal placeholders correctly per locale ([73e2001](https://github.com/d-shmt/NextPlate/commit/73e2001dc98bf866d1a96ade6c8859af2963aee3))
+* do not visually highlight extra meals ([0a2b56b](https://github.com/d-shmt/NextPlate/commit/0a2b56b68ebbc56ec4a1f78be43dfef4e8cee5f2))
+
 ## [0.5.0](https://github.com/d-shmt/NextPlate/compare/0.4.0...0.5.0) (2026-12-15)
 
 

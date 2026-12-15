@@ -1,0 +1,63 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Configurar NextPlate",
+        "description": "¿Quieres añadir NextPlate (incluido el calendario y el panel lateral)?"
+      }
+    },
+    "abort": {
+      "already_configured": "NextPlate ya está configurado."
+    }
+  },
+  "services": {
+    "set_meal": {
+      "name": "Planificar comida",
+      "description": "Establece una comida para el almuerzo o la cena. Al establecer la cena se rellena automáticamente el almuerzo del día siguiente.",
+      "fields": {
+        "date": {
+          "name": "Fecha",
+          "description": "Fecha en formato AAAA-MM-DD (por defecto, hoy)."
+        },
+        "slot": {
+          "name": "Comida",
+          "description": "Almuerzo o cena."
+        },
+        "meal": {
+          "name": "Comida",
+          "description": "Nombre de la comida."
+        },
+        "carry_over": {
+          "name": "Pasar al siguiente almuerzo",
+          "description": "Copia la cena como almuerzo del día siguiente."
+        }
+      }
+    },
+    "delete_meal": {
+      "name": "Eliminar comida",
+      "description": "Elimina una comida planificada para el almuerzo o la cena.",
+      "fields": {
+        "date": {
+          "name": "Fecha",
+          "description": "Fecha en formato AAAA-MM-DD (por defecto, hoy)."
+        },
+        "slot": {
+          "name": "Comida",
+          "description": "Almuerzo o cena."
+        },
+        "carry_over": {
+          "name": "Eliminar también el siguiente almuerzo",
+          "description": "También elimina el almuerzo heredado del día siguiente si es idéntico."
+        }
+      }
+    }
+  },
+  "selector": {
+    "meal_slot": {
+      "options": {
+        "lunch": "Almuerzo",
+        "dinner": "Cena"
+      }
+    }
+  }
+}

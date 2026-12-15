@@ -1,0 +1,63 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Configurer NextPlate",
+        "description": "Voulez-vous ajouter NextPlate (y compris le calendrier et le tableau de bord latéral) ?"
+      }
+    },
+    "abort": {
+      "already_configured": "NextPlate est déjà configuré."
+    }
+  },
+  "services": {
+    "set_meal": {
+      "name": "Planifier un repas",
+      "description": "Définit un repas pour le déjeuner ou le dîner. Définir le dîner remplit automatiquement le déjeuner du lendemain.",
+      "fields": {
+        "date": {
+          "name": "Date",
+          "description": "Date au format AAAA-MM-JJ (par défaut, aujourd'hui)."
+        },
+        "slot": {
+          "name": "Repas",
+          "description": "Déjeuner ou dîner."
+        },
+        "meal": {
+          "name": "Repas",
+          "description": "Nom du repas."
+        },
+        "carry_over": {
+          "name": "Reporter au déjeuner suivant",
+          "description": "Copie le dîner comme déjeuner du lendemain."
+        }
+      }
+    },
+    "delete_meal": {
+      "name": "Supprimer le repas",
+      "description": "Supprime un repas planifié pour le déjeuner ou le dîner.",
+      "fields": {
+        "date": {
+          "name": "Date",
+          "description": "Date au format AAAA-MM-JJ (par défaut, aujourd'hui)."
+        },
+        "slot": {
+          "name": "Repas",
+          "description": "Déjeuner ou dîner."
+        },
+        "carry_over": {
+          "name": "Supprimer aussi le déjeuner suivant",
+          "description": "Supprime aussi le déjeuner reporté du lendemain s'il est identique."
+        }
+      }
+    }
+  },
+  "selector": {
+    "meal_slot": {
+      "options": {
+        "lunch": "Déjeuner",
+        "dinner": "Dîner"
+      }
+    }
+  }
+}

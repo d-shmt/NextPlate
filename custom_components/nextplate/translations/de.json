@@ -1,0 +1,63 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "NextPlate einrichten",
+        "description": "Möchtest du NextPlate (inkl. Kalender und Seitenleisten-Dashboard) hinzufügen?"
+      }
+    },
+    "abort": {
+      "already_configured": "NextPlate ist bereits eingerichtet."
+    }
+  },
+  "services": {
+    "set_meal": {
+      "name": "Mahlzeit planen",
+      "description": "Trägt eine Mahlzeit für Mittag oder Abend ein. Beim Abendessen wird standardmäßig auch das Mittagessen des Folgetags eingetragen.",
+      "fields": {
+        "date": {
+          "name": "Datum",
+          "description": "Datum im Format YYYY-MM-DD (Standard ist heute)."
+        },
+        "slot": {
+          "name": "Mahlzeit",
+          "description": "Mittag oder Abend."
+        },
+        "meal": {
+          "name": "Mahlzeit",
+          "description": "Name der Mahlzeit."
+        },
+        "carry_over": {
+          "name": "Für nächsten Mittag übernehmen",
+          "description": "Übernimmt das Abendessen als Mittagessen für den nächsten Tag."
+        }
+      }
+    },
+    "delete_meal": {
+      "name": "Mahlzeit löschen",
+      "description": "Entfernt eine geplante Mahlzeit für Mittag oder Abend.",
+      "fields": {
+        "date": {
+          "name": "Datum",
+          "description": "Datum im Format YYYY-MM-DD (Standard ist heute)."
+        },
+        "slot": {
+          "name": "Mahlzeit",
+          "description": "Mittag oder Abend."
+        },
+        "carry_over": {
+          "name": "Auch nächsten Mittag löschen",
+          "description": "Löscht auch das übernommene Mittagessen am Folgetag, falls es identisch ist."
+        }
+      }
+    }
+  },
+  "selector": {
+    "meal_slot": {
+      "options": {
+        "lunch": "Mittag",
+        "dinner": "Abend"
+      }
+    }
+  }
+}

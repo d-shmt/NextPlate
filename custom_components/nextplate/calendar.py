@@ -20,6 +20,28 @@ from .const import (
 )
 from .store import NextPlateStore
 
+# Calendar event titles follow the Home Assistant profile language.
+_SLOT_LABELS: dict[str, dict[str, str]] = {
+    "en": {SLOT_LUNCH: "Lunch", SLOT_DINNER: "Dinner"},
+    "de": {SLOT_LUNCH: "Mittag", SLOT_DINNER: "Abend"},
+    "it": {SLOT_LUNCH: "Pranzo", SLOT_DINNER: "Cena"},
+    "fr": {SLOT_LUNCH: "Déjeuner", SLOT_DINNER: "Dîner"},
+    "es": {SLOT_LUNCH: "Almuerzo", SLOT_DINNER: "Cena"},
+}
+
+
+def _slot_labels(hass: HomeAssistant | None) -> dict[str, str]:
+    """Return lunch/dinner labels for the Home Assistant profile language."""
+    language = "en"
+    if hass is not None:
+        locale = getattr(hass, "locale", None)
+        language = (
+            getattr(locale, "language", None)
+            or getattr(hass, "language", None)
+            or "en"
+        )
+    return _SLOT_LABELS.get(language.split("-")[0], _SLOT_LABELS["en"])
+
 
 async def async_setup_entry(
     hass: HomeAssistant,
@@ -93,10 +115,12 @@ class NextPlateCalendarEntity(CalendarEntity):
         events: list[CalendarEvent] = []
         while current_day <= last_day:
             day_meals = self._store.get_day(current_day)
-            for slot, start_hm, end_hm, label in (
-                (SLOT_LUNCH, LUNCH_START, LUNCH_END, "Lunch"),
-                (SLOT_DINNER, DINNER_START, DINNER_END, "Dinner"),
+            labels = _slot_labels(self.hass)
+            for slot, start_hm, end_hm in (
+                (SLOT_LUNCH, LUNCH_START, LUNCH_END),
+                (SLOT_DINNER, DINNER_START, DINNER_END),
             ):
+                label = labels[slot]
                 ev_start = datetime.combine(
                     current_day, time(*start_hm), tzinfo=tz
                 )

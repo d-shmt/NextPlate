@@ -1,0 +1,63 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Configura NextPlate",
+        "description": "Vuoi aggiungere NextPlate (incluso calendario e dashboard nella barra laterale)?"
+      }
+    },
+    "abort": {
+      "already_configured": "NextPlate è già configurato."
+    }
+  },
+  "services": {
+    "set_meal": {
+      "name": "Pianifica pasto",
+      "description": "Imposta un pasto per pranzo o cena. Impostando la cena viene compilato automaticamente anche il pranzo del giorno successivo.",
+      "fields": {
+        "date": {
+          "name": "Data",
+          "description": "Data nel formato AAAA-MM-GG (per impostazione predefinita è oggi)."
+        },
+        "slot": {
+          "name": "Pasto",
+          "description": "Pranzo o cena."
+        },
+        "meal": {
+          "name": "Pasto",
+          "description": "Nome del pasto."
+        },
+        "carry_over": {
+          "name": "Riporta al pranzo successivo",
+          "description": "Copia la cena come pranzo del giorno successivo."
+        }
+      }
+    },
+    "delete_meal": {
+      "name": "Elimina pasto",
+      "description": "Rimuove un pasto pianificato per pranzo o cena.",
+      "fields": {
+        "date": {
+          "name": "Data",
+          "description": "Data nel formato AAAA-MM-GG (per impostazione predefinita è oggi)."
+        },
+        "slot": {
+          "name": "Pasto",
+          "description": "Pranzo o cena."
+        },
+        "carry_over": {
+          "name": "Elimina anche il pranzo successivo",
+          "description": "Elimina anche il pranzo riportato del giorno successivo, se identico."
+        }
+      }
+    }
+  },
+  "selector": {
+    "meal_slot": {
+      "options": {
+        "lunch": "Pranzo",
+        "dinner": "Cena"
+      }
+    }
+  }
+}

@@ -1,6 +1,7 @@
-// UI strings. English is the source language and fallback; add a locale
-// entry here to localise the panel (dates/numbers always follow the
-// Home Assistant profile locale via _locale()).
+// UI strings. English is the source language and fallback; de/it/fr/es
+// ship alongside it. Dates/numbers always follow the Home Assistant
+// profile locale via _locale(). Keys holding {one, other} objects are
+// plural forms selected via Intl.PluralRules in _t().
 const I18N = {
   en: {
     prevWeek: "Previous week",
@@ -28,25 +29,279 @@ const I18N = {
     week: "Week {week}",
     lunch: "Lunch",
     dinner: "Dinner",
+    lunchWord: { one: "lunch", other: "lunches" },
+    dinnerWord: { one: "dinner", other: "dinners" },
     statsTitle: "Statistics & metrics",
     totalMeals: "Total meals",
-    lunchDinnerCounts: "{lunch} lunch · {dinner} dinner",
+    lunchDinnerCounts: "{lunch} {lunchLabel} · {dinner} {dinnerLabel}",
     plannedDays: "Planned days",
     completeDays: "{n}× complete ({pct}%)",
     distinctMeals: "Different meals",
     diversity: "Diversity: {pct}%",
     carryOverRate: "Carry-over rate",
-    carryOverOf: "{n} of {total} dinners",
+    carryOverOf: { one: "{n} of {total} dinner", other: "{n} of {total} dinners" },
     planningStreak: "Planning streak",
-    streakRecord: "Record: {n} days in a row",
+    streakRecord: { one: "Record: {n} day in a row", other: "Record: {n} days in a row" },
     savedSuggestions: "saved suggestions",
     topMeals: "Top 10 meals",
     weekdayDistribution: "Distribution by weekday",
     monthlyTrend: "Monthly trend",
     peopleDistribution: "Distribution by person",
     household: "Everyone (household)",
-    mealsCount: "{n} meals",
+    mealsCount: { one: "{n} meal", other: "{n} meals" },
     noDataYet: "No data yet.",
+  },
+  de: {
+    "prevWeek": "Vorherige Woche",
+    "nextWeek": "Nächste Woche",
+    "today": "Heute",
+    "mealStash": "Zwischenspeicher",
+    "statistics": "Statistik",
+    "close": "Schließen",
+    "filterMeals": "Gespeicherte Gerichte filtern…",
+    "noMatchingMeals": "Keine passenden Gerichte gefunden.",
+    "noSavedMeals": "Noch keine Gerichte gespeichert.",
+    "removeFromStash": "Aus Zwischenspeicher entfernen",
+    "dragToSlot": "In einen Tag/Slot ziehen oder klicken zum Bearbeiten",
+    "all": "Alle",
+    "noPersonHousehold": "Keine Person (Haushalt)",
+    "changePersons": "Personen-Zuordnung ändern",
+    "assignPerson": "Person zuordnen",
+    "addAnotherMeal": "Weitere Mahlzeit hinzufügen",
+    "planSlot": "{slot} planen…",
+    "delete": "Löschen",
+    "cancel": "Abbrechen",
+    "dragOrEdit": "Ziehen zum Verschieben oder klicken zum Bearbeiten",
+    "mealFor": "Mahlzeit für {names}…",
+    "anotherMeal": "Weitere Mahlzeit…",
+    "week": "KW {week}",
+    "lunch": "Mittag",
+    "dinner": "Abend",
+    "lunchWord": {
+      "one": "Mittagessen",
+      "other": "Mittagessen"
+    },
+    "dinnerWord": {
+      "one": "Abendessen",
+      "other": "Abendessen"
+    },
+    "statsTitle": "Statistik & Kennzahlen",
+    "totalMeals": "Mahlzeiten gesamt",
+    "lunchDinnerCounts": "{lunch} {lunchLabel} · {dinner} {dinnerLabel}",
+    "plannedDays": "Geplante Tage",
+    "completeDays": "{n}× komplett ({pct}%)",
+    "distinctMeals": "Verschiedene Gerichte",
+    "diversity": "Vielfalt-Quote: {pct}%",
+    "carryOverRate": "Carry-over-Quote",
+    "carryOverOf": {
+      "one": "{n} von {total} Abendessen",
+      "other": "{n} von {total} Abenden"
+    },
+    "planningStreak": "Planungs-Streak",
+    "streakRecord": {
+      "one": "Rekord: {n} Tag in Folge",
+      "other": "Rekord: {n} Tage in Folge"
+    },
+    "savedSuggestions": "gespeicherte Vorschläge",
+    "topMeals": "Top 10 Gerichte",
+    "weekdayDistribution": "Verteilung nach Wochentag",
+    "monthlyTrend": "Monatsverlauf",
+    "peopleDistribution": "Verteilung nach Personen",
+    "household": "Alle (Haushalt)",
+    "mealsCount": {
+      "one": "{n} Mahlzeit",
+      "other": "{n} Mahlzeiten"
+    },
+    "noDataYet": "Noch keine Daten vorhanden."
+  },
+  it: {
+    "prevWeek": "Settimana precedente",
+    "nextWeek": "Settimana successiva",
+    "today": "Oggi",
+    "mealStash": "Archivio pasti",
+    "statistics": "Statistiche",
+    "close": "Chiudi",
+    "filterMeals": "Filtra i piatti salvati…",
+    "noMatchingMeals": "Nessun piatto corrispondente trovato.",
+    "noSavedMeals": "Nessun piatto salvato ancora.",
+    "removeFromStash": "Rimuovi dall'archivio pasti",
+    "dragToSlot": "Trascina in un giorno/pasto o fai clic per modificare",
+    "all": "Tutti",
+    "noPersonHousehold": "Nessuna persona (famiglia)",
+    "changePersons": "Modifica assegnazione persone",
+    "assignPerson": "Assegna persona",
+    "addAnotherMeal": "Aggiungi un altro pasto",
+    "planSlot": "Pianifica {slot}…",
+    "delete": "Elimina",
+    "cancel": "Annulla",
+    "dragOrEdit": "Trascina per spostare o fai clic per modificare",
+    "mealFor": "Pasto per {names}…",
+    "anotherMeal": "Un altro pasto…",
+    "week": "Sett. {week}",
+    "lunch": "Pranzo",
+    "dinner": "Cena",
+    "lunchWord": {
+      "one": "pranzo",
+      "other": "pranzi"
+    },
+    "dinnerWord": {
+      "one": "cena",
+      "other": "cene"
+    },
+    "statsTitle": "Statistiche e indicatori",
+    "totalMeals": "Pasti totali",
+    "lunchDinnerCounts": "{lunch} {lunchLabel} · {dinner} {dinnerLabel}",
+    "plannedDays": "Giorni pianificati",
+    "completeDays": "{n}× completi ({pct}%)",
+    "distinctMeals": "Piatti diversi",
+    "diversity": "Indice di varietà: {pct}%",
+    "carryOverRate": "Tasso di riporto",
+    "carryOverOf": {
+      "one": "{n} su {total} cena",
+      "other": "{n} su {total} cene"
+    },
+    "planningStreak": "Serie di pianificazione",
+    "streakRecord": {
+      "one": "Record: {n} giorno consecutivo",
+      "other": "Record: {n} giorni consecutivi"
+    },
+    "savedSuggestions": "suggerimenti salvati",
+    "topMeals": "Top 10 piatti",
+    "weekdayDistribution": "Distribuzione per giorno della settimana",
+    "monthlyTrend": "Andamento mensile",
+    "peopleDistribution": "Distribuzione per persona",
+    "household": "Tutta la famiglia",
+    "mealsCount": {
+      "one": "{n} pasto",
+      "other": "{n} pasti"
+    },
+    "noDataYet": "Nessun dato disponibile."
+  },
+  fr: {
+    "prevWeek": "Semaine précédente",
+    "nextWeek": "Semaine suivante",
+    "today": "Aujourd'hui",
+    "mealStash": "Plats enregistrés",
+    "statistics": "Statistiques",
+    "close": "Fermer",
+    "filterMeals": "Filtrer les plats enregistrés…",
+    "noMatchingMeals": "Aucun plat correspondant trouvé.",
+    "noSavedMeals": "Aucun plat enregistré pour le moment.",
+    "removeFromStash": "Retirer des plats enregistrés",
+    "dragToSlot": "Faites glisser vers un jour/repas ou cliquez pour modifier",
+    "all": "Tous",
+    "noPersonHousehold": "Aucune personne (ménage)",
+    "changePersons": "Modifier l'attribution aux personnes",
+    "assignPerson": "Attribuer une personne",
+    "addAnotherMeal": "Ajouter un autre repas",
+    "planSlot": "Planifier {slot}…",
+    "delete": "Supprimer",
+    "cancel": "Annuler",
+    "dragOrEdit": "Faites glisser pour déplacer ou cliquez pour modifier",
+    "mealFor": "Repas pour {names}…",
+    "anotherMeal": "Autre repas…",
+    "week": "Sem. {week}",
+    "lunch": "Déjeuner",
+    "dinner": "Dîner",
+    "lunchWord": {
+      "one": "déjeuner",
+      "other": "déjeuners"
+    },
+    "dinnerWord": {
+      "one": "dîner",
+      "other": "dîners"
+    },
+    "statsTitle": "Statistiques et indicateurs",
+    "totalMeals": "Repas au total",
+    "lunchDinnerCounts": "{lunch} {lunchLabel} · {dinner} {dinnerLabel}",
+    "plannedDays": "Jours planifiés",
+    "completeDays": "{n}× complets ({pct}%)",
+    "distinctMeals": "Plats différents",
+    "diversity": "Indice de diversité : {pct}%",
+    "carryOverRate": "Taux de report",
+    "carryOverOf": {
+      "one": "{n} sur {total} dîner",
+      "other": "{n} sur {total} dîners"
+    },
+    "planningStreak": "Série de planification",
+    "streakRecord": {
+      "one": "Record : {n} jour consécutif",
+      "other": "Record : {n} jours consécutifs"
+    },
+    "savedSuggestions": "suggestions enregistrées",
+    "topMeals": "Top 10 des plats",
+    "weekdayDistribution": "Répartition par jour de semaine",
+    "monthlyTrend": "Évolution mensuelle",
+    "peopleDistribution": "Répartition par personne",
+    "household": "Tout le ménage",
+    "mealsCount": {
+      "one": "{n} repas",
+      "other": "{n} repas"
+    },
+    "noDataYet": "Aucune donnée pour le moment."
+  },
+  es: {
+    "prevWeek": "Semana anterior",
+    "nextWeek": "Semana siguiente",
+    "today": "Hoy",
+    "mealStash": "Platos guardados",
+    "statistics": "Estadísticas",
+    "close": "Cerrar",
+    "filterMeals": "Filtrar platos guardados…",
+    "noMatchingMeals": "No se encontraron platos coincidentes.",
+    "noSavedMeals": "Aún no hay platos guardados.",
+    "removeFromStash": "Quitar de los platos guardados",
+    "dragToSlot": "Arrastra a un día/comida o haz clic para editar",
+    "all": "Todos",
+    "noPersonHousehold": "Sin persona (hogar)",
+    "changePersons": "Cambiar asignación de personas",
+    "assignPerson": "Asignar persona",
+    "addAnotherMeal": "Añadir otra comida",
+    "planSlot": "Planificar {slot}…",
+    "delete": "Eliminar",
+    "cancel": "Cancelar",
+    "dragOrEdit": "Arrastra para mover o haz clic para editar",
+    "mealFor": "Comida para {names}…",
+    "anotherMeal": "Otra comida…",
+    "week": "Sem. {week}",
+    "lunch": "Almuerzo",
+    "dinner": "Cena",
+    "lunchWord": {
+      "one": "almuerzo",
+      "other": "almuerzos"
+    },
+    "dinnerWord": {
+      "one": "cena",
+      "other": "cenas"
+    },
+    "statsTitle": "Estadísticas e indicadores",
+    "totalMeals": "Comidas totales",
+    "lunchDinnerCounts": "{lunch} {lunchLabel} · {dinner} {dinnerLabel}",
+    "plannedDays": "Días planificados",
+    "completeDays": "{n}× completos ({pct}%)",
+    "distinctMeals": "Platos diferentes",
+    "diversity": "Índice de variedad: {pct}%",
+    "carryOverRate": "Tasa de reutilización",
+    "carryOverOf": {
+      "one": "{n} de {total} cena",
+      "other": "{n} de {total} cenas"
+    },
+    "planningStreak": "Racha de planificación",
+    "streakRecord": {
+      "one": "Récord: {n} día seguido",
+      "other": "Récord: {n} días seguidos"
+    },
+    "savedSuggestions": "sugerencias guardadas",
+    "topMeals": "Top 10 platos",
+    "weekdayDistribution": "Distribución por día de la semana",
+    "monthlyTrend": "Tendencia mensual",
+    "peopleDistribution": "Distribución por persona",
+    "household": "Todo el hogar",
+    "mealsCount": {
+      "one": "{n} comida",
+      "other": "{n} comidas"
+    },
+    "noDataYet": "Aún no hay datos."
   },
 };
 
@@ -81,8 +336,13 @@ class NextPlatePanel extends HTMLElement {
   }
 
   _t(key, params = {}) {
-    const dict = I18N[this._locale().split("-")[0]] || I18N.en;
-    let text = dict[key] || I18N.en[key] || key;
+    const locale = this._locale();
+    const dict = I18N[locale.split("-")[0]] || I18N.en;
+    let text = dict[key] ?? I18N.en[key] ?? key;
+    if (text && typeof text === "object") {
+      const num = params.n ?? params.count ?? params.total ?? 1;
+      text = text[new Intl.PluralRules(locale).select(num)] || text.other || key;
+    }
     for (const [name, value] of Object.entries(params)) {
       text = text.replaceAll(`{${name}}`, String(value));
     }
@@ -1424,7 +1684,7 @@ class NextPlatePanel extends HTMLElement {
         <div class="kpi-card">
           <span class="kpi-label">${this._t("totalMeals")}</span>
           <span class="kpi-value">${totalMeals}</span>
-          <span class="kpi-sub">${this._t("lunchDinnerCounts", { lunch: lunchCount, dinner: dinnerCount })}</span>
+          <span class="kpi-sub">${this._t("lunchDinnerCounts", { lunch: lunchCount, dinner: dinnerCount, lunchLabel: this._t("lunchWord", { n: lunchCount }), dinnerLabel: this._t("dinnerWord", { n: dinnerCount }) })}</span>
         </div>
         <div class="kpi-card">
           <span class="kpi-label">${this._t("plannedDays")}</span>

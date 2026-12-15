@@ -1,6 +1,9 @@
 {
   "domain": "nextplate",
   "name": "NextPlate",
+  "categories": [
+    "productivity_information.calendars_todos"
+  ],
   "codeowners": [
     "@d-shmt"
   ],

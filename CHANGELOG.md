@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.1](https://github.com/d-shmt/NextPlate/compare/0.2.0...0.2.1) (2026-12-15)
+
+
+### Bug Fixes
+
+* prepare metadata for the Home Assistant Marketplace catalog ([9640b60](https://github.com/d-shmt/NextPlate/commit/9640b60c92f730c1283d5801e7b81bcf98a8ea64))
+
 ## [0.2.0](https://github.com/d-shmt/NextPlate/compare/0.1.1...0.2.0) (2026-12-15)
 
 

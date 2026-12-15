@@ -151,6 +151,7 @@ class EssensplanerPanel extends HTMLElement {
     const persons = this._getPersons();
     if (persons.length === 0) return () => {};
     const anchor = opts.anchor;
+    const host = opts.host || target;
     const onSelect = opts.onSelect;
     const added = [];
     const cleanup = () => {
@@ -232,7 +233,7 @@ class EssensplanerPanel extends HTMLElement {
     }
     control.addEventListener("mousedown", (e) => e.preventDefault());
     control.addEventListener("click", openPopover);
-    target.appendChild(control);
+    host.appendChild(control);
     added.push(control);
     return cleanup;
   }
@@ -642,6 +643,47 @@ class EssensplanerPanel extends HTMLElement {
           display: flex;
           gap: 6px;
           align-items: center;
+        }
+        .input-row.extra {
+          margin-left: 3px;
+          padding-left: 8px;
+          border-left: 2px solid var(--divider-color, rgba(255, 255, 255, 0.22));
+        }
+        :host([light]) .input-row.extra {
+          border-left-color: var(--divider-color, rgba(0, 0, 0, 0.16));
+        }
+        .person-slot {
+          display: inline-flex;
+          align-items: center;
+          gap: 3px;
+          flex-shrink: 0;
+        }
+        .person-slot:empty {
+          display: none;
+        }
+        .add-meal-btn {
+          background: transparent;
+          border: none;
+          color: var(--secondary-text-color, #aaa);
+          cursor: pointer;
+          font-size: 16px;
+          line-height: 1;
+          min-width: 24px;
+          min-height: 24px;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          padding: 0;
+          border-radius: 4px;
+          opacity: 0.55;
+        }
+        .add-meal-btn:hover,
+        .add-meal-btn:focus-visible {
+          opacity: 1;
+          color: var(--primary-color, #03a9f4);
+        }
+        :host([light]) .add-meal-btn {
+          color: var(--secondary-text-color, #666);
         }
         input[type="text"] {
           flex: 1;
@@ -1493,6 +1535,25 @@ class EssensplanerPanel extends HTMLElement {
     labelEl.className = "slot-label";
     labelEl.innerHTML = `<span>${label}</span>`;
 
+    const addMealBtn = document.createElement("button");
+    addMealBtn.type = "button";
+    addMealBtn.className = "add-meal-btn";
+    addMealBtn.title = "Weitere Mahlzeit hinzufügen";
+    addMealBtn.setAttribute("aria-label", "Weitere Mahlzeit hinzufügen");
+    addMealBtn.textContent = "+";
+    addMealBtn.addEventListener("mousedown", (e) => e.preventDefault());
+    addMealBtn.addEventListener("click", async () => {
+      const input = row.querySelector("input");
+      const typed = input ? input.value.trim() : "";
+      if (input && typed && typed !== lastSaved.trim()) {
+        lastSaved = typed;
+        await this._saveMeal(dateStr, slot, typed);
+      }
+      this._pendingExtra = { dateStr, slot, persons: [] };
+      this._renderDays();
+    });
+    labelEl.appendChild(addMealBtn);
+
     const row = document.createElement("div");
     row.className = "input-row";
 
@@ -1556,18 +1617,32 @@ class EssensplanerPanel extends HTMLElement {
       return input;
     };
 
-    this._bindPersonControlToEdit(wrapper, row, assignedPersons, {
-      anchor: wrapper,
-      onSelect: async (next) => {
-        const input = row.querySelector("input");
-        const typed = input ? input.value.trim() : "";
-        if (input && typed && typed !== lastSaved.trim()) {
-          lastSaved = typed;
-          await this._saveMeal(dateStr, slot, typed);
-        }
-        await this._setSlotPersons(dateStr, slot, next);
-      },
-    });
+    const assignPersons = async (next) => {
+      const input = row.querySelector("input");
+      const typed = input ? input.value.trim() : "";
+      if (input && typed && typed !== lastSaved.trim()) {
+        lastSaved = typed;
+        await this._saveMeal(dateStr, slot, typed);
+      }
+      await this._setSlotPersons(dateStr, slot, next);
+    };
+
+    const personSlot = document.createElement("span");
+    personSlot.className = "person-slot";
+    if (assignedPersons.length > 0) {
+      // Scope indicator: stays visible outside edit mode, since it tells
+      // household meals (no badge) apart from personal ones.
+      this._addPersonControl(personSlot, assignedPersons, {
+        anchor: wrapper,
+        onSelect: assignPersons,
+      });
+    } else {
+      this._bindPersonControlToEdit(wrapper, row, assignedPersons, {
+        anchor: wrapper,
+        host: personSlot,
+        onSelect: assignPersons,
+      });
+    }
 
     if (value.trim()) {
       const chip = document.createElement("div");
@@ -1621,24 +1696,36 @@ class EssensplanerPanel extends HTMLElement {
       this._deleteMeal(dateStr, slot);
     });
 
+    row.appendChild(personSlot);
     row.appendChild(clearBtn);
     wrapper.appendChild(labelEl);
     wrapper.appendChild(row);
 
     extraMeals.forEach((extra, idx) => {
       const exRow = document.createElement("div");
-      exRow.className = "input-row";
+      exRow.className = "input-row extra";
       const exAssigned = extra.persons || [];
-      this._bindPersonControlToEdit(wrapper, exRow, exAssigned, {
-        anchor: wrapper,
-        onSelect: (next) => {
-          const input = exRow.querySelector("input");
-          const meal = input && input.value.trim() ? input.value.trim() : extra.meal;
-          const nextArr = [...extraMeals];
-          nextArr[idx] = { ...extra, meal, persons: next };
-          this._setExtraMeals(dateStr, slot, nextArr);
-        },
-      });
+      const exAssign = (next) => {
+        const input = exRow.querySelector("input");
+        const meal = input && input.value.trim() ? input.value.trim() : extra.meal;
+        const nextArr = [...extraMeals];
+        nextArr[idx] = { ...extra, meal, persons: next };
+        this._setExtraMeals(dateStr, slot, nextArr);
+      };
+      const exPersonSlot = document.createElement("span");
+      exPersonSlot.className = "person-slot";
+      if (exAssigned.length > 0) {
+        this._addPersonControl(exPersonSlot, exAssigned, {
+          anchor: wrapper,
+          onSelect: exAssign,
+        });
+      } else {
+        this._bindPersonControlToEdit(wrapper, exRow, exAssigned, {
+          anchor: wrapper,
+          host: exPersonSlot,
+          onSelect: exAssign,
+        });
+      }
 
       const exChip = document.createElement("div");
       exChip.className = "meal-chip";
@@ -1711,6 +1798,7 @@ class EssensplanerPanel extends HTMLElement {
       });
 
       exRow.appendChild(exChip);
+      exRow.appendChild(exPersonSlot);
       exRow.appendChild(exDel);
       wrapper.appendChild(exRow);
     });
@@ -1725,7 +1813,7 @@ class EssensplanerPanel extends HTMLElement {
         .join(", ");
 
       const extraRow = document.createElement("div");
-      extraRow.className = "input-row";
+      extraRow.className = "input-row extra";
       const extraInput = document.createElement("input");
       extraInput.type = "text";
       extraInput.setAttribute("list", "meal-suggestions");
@@ -1761,6 +1849,17 @@ class EssensplanerPanel extends HTMLElement {
         }
         extraRow.appendChild(badges);
       }
+      const pendingCancel = document.createElement("button");
+      pendingCancel.type = "button";
+      pendingCancel.className = "clear-btn";
+      pendingCancel.title = "Abbrechen";
+      pendingCancel.textContent = "×";
+      pendingCancel.addEventListener("mousedown", (e) => e.preventDefault());
+      pendingCancel.addEventListener("click", () => {
+        saved = true;
+        extraRow.remove();
+      });
+      extraRow.appendChild(pendingCancel);
       wrapper.appendChild(extraRow);
       requestAnimationFrame(() => extraInput.focus());
     }

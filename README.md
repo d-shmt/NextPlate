@@ -10,8 +10,11 @@ Fast meal planning for Home Assistant built around one simple workflow: **cook d
 - **Meal Stash**: Frequently used meals are remembered with suggestions, search and drag & drop.
 - **Statistics**: Top dishes, weekday/month distribution, people distribution and planning streaks.
 - **Services**: `nextplate.set_meal` and `nextplate.delete_meal` for automations and scripts.
+- **Multilingual**: English, German, Italian, French and Spanish — the panel, config flow and services follow your Home Assistant profile language automatically.
 
 ## Installation
+
+**Requirements:** Home Assistant 2024.6.0 or newer.
 
 ### Marketplace / HACS (recommended)
 1. In Home Assistant, open **Settings → Marketplace** (2026.11+) and add this repository from a link, or in HACS use **Custom repositories**: enter `https://github.com/d-shmt/NextPlate` with category *Integration* and download it.
@@ -22,6 +25,15 @@ Fast meal planning for Home Assistant built around one simple workflow: **cook d
 1. Copy `custom_components/nextplate` into your Home Assistant `config/custom_components/` directory.
 2. Restart Home Assistant.
 3. Go to **Settings → Devices & Services → Add Integration** and search for **NextPlate**.
+
+## Usage
+Open **NextPlate** in the sidebar. You get a rolling 7-day view with a lunch and a dinner slot per day.
+
+- **Planning**: Click an empty slot and type a meal (saved suggestions appear as you type), or click a filled meal to edit it. `Enter` saves, `Esc` cancels.
+- **Carry-over**: Planning a dinner automatically fills the next day's lunch with the same dish.
+- **Person-specific meals**: While editing a meal, assign it to individual household members. A meal without a person badge applies to the whole household; badges mean it is only for those people. If someone has no meal yet, a `+` offers another meal for exactly the still-uncovered people.
+- **Meal stash**: The clipboard button (top right) opens your saved meals — drag a dish into any slot, click its text to rename it, or remove it with `×`.
+- **Statistics**: The chart button toggles statistics (top dishes, weekday/month distribution, people, streaks).
 
 ## Services
 

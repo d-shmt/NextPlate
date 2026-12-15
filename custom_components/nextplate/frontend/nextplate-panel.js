@@ -455,17 +455,30 @@ class NextPlatePanel extends HTMLElement {
 
   _getPersons() {
     if (!this._hass?.states) return [];
-    const palette = ["#41BDF5", "#FF9800", "#4CAF50", "#E91E63", "#9C27B0", "#00BCD4"];
+    // Brand-colour pairs from logo.svg (rust/mauve/rose/plum/ink), each with
+    // a legible foreground for the initial letter.
+    const palette = [
+      { bg: "#8a2f20", fg: "#ffffff" },
+      { bg: "#a2565f", fg: "#ffffff" },
+      { bg: "#b9737f", fg: "#2e0e02" },
+      { bg: "#e2aedd", fg: "#2e0e02" },
+      { bg: "#983628", fg: "#ffffff" },
+      { bg: "#9e4a55", fg: "#ffffff" },
+      { bg: "#be7e9e", fg: "#2e0e02" },
+      { bg: "#2e0e02", fg: "#ebcbf4" },
+    ];
     return Object.entries(this._hass.states)
       .filter(([entityId]) => entityId.startsWith("person."))
       .sort(([a], [b]) => a.localeCompare(b))
       .map(([entityId, stateObj], idx) => {
         const name = stateObj.attributes?.friendly_name || entityId.replace("person.", "");
+        const c = palette[idx % palette.length];
         return {
           id: entityId,
           name,
           initial: name.trim().charAt(0).toUpperCase() || "?",
-          color: palette[idx % palette.length],
+          color: c.bg,
+          textColor: c.fg,
           picture: stateObj.attributes?.entity_picture || null,
         };
       });
@@ -475,6 +488,7 @@ class NextPlatePanel extends HTMLElement {
     const b = document.createElement("span");
     b.className = "person-badge";
     b.style.background = p.color;
+    b.style.color = p.textColor || "#fff";
     b.title = p.name;
     if (p.picture) {
       const img = document.createElement("img");

@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.1](https://github.com/d-shmt/NextPlate/compare/0.3.0...0.3.1) (2026-12-15)
+
+
+### Bug Fixes
+
+* tolerate legacy slot keys until the backend migrates ([98663f9](https://github.com/d-shmt/NextPlate/commit/98663f9714e176c9c3ac9d377f854164b8ae867a))
+
 ## [0.3.0](https://github.com/d-shmt/NextPlate/compare/0.2.1...0.3.0) (2026-12-15)
 
 

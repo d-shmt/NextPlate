@@ -7,7 +7,7 @@ from typing import Any
 
 import voluptuous as vol
 
-from homeassistant.components import panel_custom, websocket_api
+from homeassistant.components import frontend, panel_custom, websocket_api
 from homeassistant.components.http import StaticPathConfig
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
@@ -85,20 +85,37 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     websocket_api.async_register_command(hass, ws_set_persons)
     websocket_api.async_register_command(hass, ws_set_extra_meals)
 
-    frontend_dir = Path(__file__).parent / "frontend"
-    await hass.http.async_register_static_paths(
-        [
-            StaticPathConfig(
-                STATIC_URL_PATH,
-                str(frontend_dir),
-                cache_headers=False,
-            )
-        ]
-    )
+    await _async_register_frontend(hass)
 
+    await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    return True
+
+
+async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+    """Unload a config entry."""
+    unload_ok = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+    if unload_ok:
+        frontend.async_remove_panel(hass, DOMAIN, warn_if_unknown=False)
+        hass.data.pop(DOMAIN, None)
+    return unload_ok
+
+
+async def _async_register_frontend(hass: HomeAssistant) -> None:
+    """Serve the panel files and (re-)register the sidebar panel.
+
+    Runs on every setup, including a config entry reload, so the ?v= cache
+    buster follows the panel file's mtime and a reload is enough to pick up
+    frontend changes (no HA restart needed).
+    """
+    await _async_register_static_path(hass)
+
+    frontend_dir = Path(__file__).parent / "frontend"
     panel_file = frontend_dir / "nextplate-panel.js"
     panel_version = int(panel_file.stat().st_mtime) if panel_file.exists() else 0
 
+    # A panel cannot be registered twice, so drop the previous registration
+    # (on a reload) before adding it again with the current module URL.
+    frontend.async_remove_panel(hass, DOMAIN, warn_if_unknown=False)
     await panel_custom.async_register_panel(
         hass,
         webcomponent_name="nextplate-panel",
@@ -109,16 +126,27 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         require_admin=False,
     )
 
-    await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
-    return True
 
+async def _async_register_static_path(hass: HomeAssistant) -> None:
+    """Register the static path once per Home Assistant run.
 
-async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
-    """Unload a config entry."""
-    unload_ok = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
-    if unload_ok:
-        hass.data.pop(DOMAIN, None)
-    return unload_ok
+    Static paths cannot be unregistered and registering the same path again
+    only adds an unreachable route, so remember it outside the config entry
+    data (which is dropped on unload).
+    """
+    frontend_data = hass.data.setdefault(f"{DOMAIN}_frontend", {})
+    if frontend_data.get("static_path_registered"):
+        return
+    await hass.http.async_register_static_paths(
+        [
+            StaticPathConfig(
+                STATIC_URL_PATH,
+                str(Path(__file__).parent / "frontend"),
+                cache_headers=False,
+            )
+        ]
+    )
+    frontend_data["static_path_registered"] = True
 
 
 @websocket_api.websocket_command(

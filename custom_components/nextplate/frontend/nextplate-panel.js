@@ -645,12 +645,20 @@ class EssensplanerPanel extends HTMLElement {
           align-items: center;
         }
         .input-row.extra {
-          margin-left: 3px;
-          padding-left: 8px;
-          border-left: 2px solid var(--divider-color, rgba(255, 255, 255, 0.22));
+          position: relative;
         }
-        :host([light]) .input-row.extra {
-          border-left-color: var(--divider-color, rgba(0, 0, 0, 0.16));
+        .input-row.extra::before {
+          content: "";
+          position: absolute;
+          left: -7px;
+          top: -2px;
+          bottom: -2px;
+          width: 2px;
+          border-radius: 2px;
+          background: var(--divider-color, rgba(255, 255, 255, 0.28));
+        }
+        :host([light]) .input-row.extra::before {
+          background: var(--divider-color, rgba(0, 0, 0, 0.16));
         }
         .person-slot {
           display: inline-flex;
@@ -1535,24 +1543,38 @@ class EssensplanerPanel extends HTMLElement {
     labelEl.className = "slot-label";
     labelEl.innerHTML = `<span>${label}</span>`;
 
-    const addMealBtn = document.createElement("button");
-    addMealBtn.type = "button";
-    addMealBtn.className = "add-meal-btn";
-    addMealBtn.title = "Weitere Mahlzeit hinzufügen";
-    addMealBtn.setAttribute("aria-label", "Weitere Mahlzeit hinzufügen");
-    addMealBtn.textContent = "+";
-    addMealBtn.addEventListener("mousedown", (e) => e.preventDefault());
-    addMealBtn.addEventListener("click", async () => {
-      const input = row.querySelector("input");
-      const typed = input ? input.value.trim() : "";
-      if (input && typed && typed !== lastSaved.trim()) {
-        lastSaved = typed;
-        await this._saveMeal(dateStr, slot, typed);
-      }
-      this._pendingExtra = { dateStr, slot, persons: [] };
-      this._renderDays();
-    });
-    labelEl.appendChild(addMealBtn);
+    const personsInSystem = this._getPersons();
+    const hasIndividual =
+      assignedPersons.length > 0 || extraMeals.some((x) => (x.persons || []).length > 0);
+    const covered = new Set([
+      ...assignedPersons,
+      ...extraMeals.flatMap((x) => x.persons || []),
+    ]);
+    const pendingHere =
+      this._pendingExtra?.dateStr === dateStr && this._pendingExtra?.slot === slot;
+    const showAddMeal =
+      hasIndividual && !pendingHere && personsInSystem.some((p) => !covered.has(p.id));
+
+    if (showAddMeal) {
+      const addMealBtn = document.createElement("button");
+      addMealBtn.type = "button";
+      addMealBtn.className = "add-meal-btn";
+      addMealBtn.title = "Weitere Mahlzeit hinzufügen";
+      addMealBtn.setAttribute("aria-label", "Weitere Mahlzeit hinzufügen");
+      addMealBtn.textContent = "+";
+      addMealBtn.addEventListener("mousedown", (e) => e.preventDefault());
+      addMealBtn.addEventListener("click", async () => {
+        const input = row.querySelector("input");
+        const typed = input ? input.value.trim() : "";
+        if (input && typed && typed !== lastSaved.trim()) {
+          lastSaved = typed;
+          await this._saveMeal(dateStr, slot, typed);
+        }
+        this._pendingExtra = { dateStr, slot, persons: [] };
+        this._renderDays();
+      });
+      labelEl.appendChild(addMealBtn);
+    }
 
     const row = document.createElement("div");
     row.className = "input-row";

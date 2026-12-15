@@ -1648,7 +1648,7 @@ class EssensplanerPanel extends HTMLElement {
         exChip.appendChild(badges);
       }
 
-      if (persons.length > 0) {
+      if (persons.length > 0 && exPersons.length === 0) {
         const pBtn = document.createElement("button");
         pBtn.className = "person-btn";
         pBtn.title = "Person(en) zuordnen";
@@ -1738,6 +1738,16 @@ class EssensplanerPanel extends HTMLElement {
       });
       extraInput.addEventListener("blur", commitExtra);
       extraRow.appendChild(extraInput);
+      if (pendingPersons.length > 0) {
+        const badges = document.createElement("span");
+        badges.className = "person-badges";
+        for (const pid of pendingPersons) {
+          const p = persons.find((x) => x.id === pid);
+          if (!p) continue;
+          badges.appendChild(this._createPersonBadge(p));
+        }
+        extraRow.appendChild(badges);
+      }
       wrapper.appendChild(extraRow);
       requestAnimationFrame(() => extraInput.focus());
     }

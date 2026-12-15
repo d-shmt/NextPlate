@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.0](https://github.com/d-shmt/NextPlate/compare/0.1.1...0.2.0) (2026-12-15)
+
+
+### Features
+
+* internationalise the integration and rename slots to lunch/dinner ([43dbaea](https://github.com/d-shmt/NextPlate/commit/43dbaea84d4ae1036803c015c0371ca6c3884bc2))
+
 ## [0.1.1](https://github.com/d-shmt/NextPlate/compare/0.1.0...0.1.1) (2026-12-15)
 
 

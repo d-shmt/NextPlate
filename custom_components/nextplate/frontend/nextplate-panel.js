@@ -427,6 +427,16 @@ class NextPlatePanel extends HTMLElement {
     try {
       const res = await this._hass.callWS({ type: "nextplate/get_meals" });
       this._meals = res?.meals || {};
+      // Tolerate data written before 0.2.0 (legacy mittag/abend keys) when
+      // the backend has not migrated it yet (e.g. HA not restarted yet).
+      for (const day of Object.values(this._meals)) {
+        if (!day || typeof day !== "object") continue;
+        const legacyKeys = ["mittag", "abend", "mittag_persons", "abend_persons", "mittag_extra", "abend_extra"];
+        for (const legacy of legacyKeys) {
+          const canonical = legacy.replace("mittag", "lunch").replace("abend", "dinner");
+          if (legacy in day && !(canonical in day)) day[canonical] = day[legacy];
+        }
+      }
       this._syncHistoryFromMeals();
       this._renderSuggestions();
       this._renderDays();

@@ -80,10 +80,12 @@ class NextPlateStore:
 
     def get_all_meals(self) -> dict[str, dict[str, str]]:
         """Return a copy of all stored meals."""
+        self._migrate_legacy_keys()
         return {d: dict(slots) for d, slots in self._data.items()}
 
     def get_day(self, day: date) -> dict[str, str]:
         """Return meals for a specific date."""
+        self._migrate_legacy_keys()
         return dict(self._data.get(day.isoformat(), {}))
 
     async def async_set_meal(

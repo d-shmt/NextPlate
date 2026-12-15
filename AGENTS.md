@@ -38,7 +38,7 @@ Home Assistant custom integration for meal planning (lunch/dinner). Repo is dist
 ## Conventions that differ from defaults
 - **All user-facing text is English source.**
   - `services.yaml` names/descriptions are mirrored in `strings.json` + `translations/en.json` (the file hassfest checks for custom integrations); select options use `translation_key: meal_slot` + a `selector` section.
-  - Panel strings live in the `I18N` dict in `nextplate-panel.js` (`en` is the fallback). Shipped locales: `en`, `de`, `it`, `fr`, `es` — keep all dictionaries key-identical (46 keys) and placeholders intact. Use `_t(key, params)`, never hardcode UI text.
+  - Panel strings live in the `I18N` dict in `nextplate-panel.js` (`en` is the fallback). Shipped locales: `en`, `de`, `it`, `fr`, `es` — keep all dictionaries key-identical (47 keys) and placeholders intact. Use `_t(key, params)`, never hardcode UI text.
   - Plural-sensitive keys are `{one, other}` objects; `_t()` picks the form via `Intl.PluralRules` (`params.n`/`count`/`total`). Lunch/dinner count labels resolve through `lunchWord`/`dinnerWord` at the call site.
   - Dates/months/weekdays follow the Home Assistant profile locale via `_locale()` + `Intl` — never hardcode a locale.
   - Add translations as `translations/<lang>.json` (+ matching `I18N` entry); calendar event labels live in `_SLOT_LABELS` in `calendar.py`. Don't reintroduce hard-coded languages.

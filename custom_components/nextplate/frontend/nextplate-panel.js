@@ -20,7 +20,8 @@ const I18N = {
     changePersons: "Change person assignment",
     assignPerson: "Assign person",
     addAnotherMeal: "Add another meal",
-    planSlot: "Plan {slot}…",
+    planLunch: "Plan lunch…",
+    planDinner: "Plan dinner…",
     delete: "Delete",
     cancel: "Cancel",
     dragOrEdit: "Drag to move or click to edit",
@@ -68,7 +69,8 @@ const I18N = {
     "changePersons": "Personen-Zuordnung ändern",
     "assignPerson": "Person zuordnen",
     "addAnotherMeal": "Weitere Mahlzeit hinzufügen",
-    "planSlot": "{slot} planen…",
+    "planLunch": "Mittag planen…",
+    "planDinner": "Abend planen…",
     "delete": "Löschen",
     "cancel": "Abbrechen",
     "dragOrEdit": "Ziehen zum Verschieben oder klicken zum Bearbeiten",
@@ -131,7 +133,8 @@ const I18N = {
     "changePersons": "Modifica assegnazione persone",
     "assignPerson": "Assegna persona",
     "addAnotherMeal": "Aggiungi un altro pasto",
-    "planSlot": "Pianifica {slot}…",
+    "planLunch": "Pianifica pranzo…",
+    "planDinner": "Pianifica cena…",
     "delete": "Elimina",
     "cancel": "Annulla",
     "dragOrEdit": "Trascina per spostare o fai clic per modificare",
@@ -194,7 +197,8 @@ const I18N = {
     "changePersons": "Modifier l'attribution aux personnes",
     "assignPerson": "Attribuer une personne",
     "addAnotherMeal": "Ajouter un autre repas",
-    "planSlot": "Planifier {slot}…",
+    "planLunch": "Planifier le déjeuner…",
+    "planDinner": "Planifier le dîner…",
     "delete": "Supprimer",
     "cancel": "Annuler",
     "dragOrEdit": "Faites glisser pour déplacer ou cliquez pour modifier",
@@ -257,7 +261,8 @@ const I18N = {
     "changePersons": "Cambiar asignación de personas",
     "assignPerson": "Asignar persona",
     "addAnotherMeal": "Añadir otra comida",
-    "planSlot": "Planificar {slot}…",
+    "planLunch": "Planificar almuerzo…",
+    "planDinner": "Planificar cena…",
     "delete": "Eliminar",
     "cancel": "Cancelar",
     "dragOrEdit": "Arrastra para mover o haz clic para editar",
@@ -1975,7 +1980,7 @@ class NextPlatePanel extends HTMLElement {
       input.type = "text";
       input.setAttribute("list", "meal-suggestions");
       input.value = initialValue;
-      input.placeholder = this._t("planSlot", { slot: label.toLowerCase() });
+      input.placeholder = this._t(slot === "lunch" ? "planLunch" : "planDinner");
 
       const commit = () => {
         if (input.value.trim() !== lastSaved.trim()) {

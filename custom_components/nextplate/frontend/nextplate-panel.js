@@ -1570,7 +1570,8 @@ class EssensplanerPanel extends HTMLElement {
           lastSaved = typed;
           await this._saveMeal(dateStr, slot, typed);
         }
-        this._pendingExtra = { dateStr, slot, persons: [] };
+        const uncovered = personsInSystem.map((p) => p.id).filter((id) => !covered.has(id));
+        this._pendingExtra = { dateStr, slot, persons: uncovered };
         this._renderDays();
       });
       labelEl.appendChild(addMealBtn);

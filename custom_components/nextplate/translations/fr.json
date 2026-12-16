@@ -59,5 +59,12 @@
         "dinner": "Dîner"
       }
     }
+  },
+  "entity": {
+    "sensor": {
+      "next_meal": {
+        "name": "Prochain repas"
+      }
+    }
   }
 }

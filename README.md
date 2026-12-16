@@ -5,6 +5,7 @@ Fast meal planning for Home Assistant built around one simple workflow: **cook d
 ## Features
 - **Automatic Carry-Over**: Setting a dinner (`dinner`) automatically fills the next day's lunch (`lunch`).
 - **Calendar Entity (`calendar.nextplate`)**: Displays planned lunches and dinners directly in your Home Assistant calendar.
+- **Next Meal Sensor (`sensor.nextplate_next_meal`)**: State is the next planned meal (lunch before dinner, up to 14 days ahead); attributes carry the slot, date, persons and extra meals plus the full `today` and `tomorrow` plans — ready for dashboards, cards and automations.
 - **Built-in Sidebar Dashboard**: Adds a **NextPlate** panel to the Home Assistant sidebar for quick 7-day planning.
 - **Person-Specific Meals**: Assign a meal to individual household members (Home Assistant `person.*` entities); everyone else gets a prompt for their own meal. No icon on a meal means it applies to the whole household.
 - **Meal Stash**: Frequently used meals are remembered with suggestions, search and drag & drop.

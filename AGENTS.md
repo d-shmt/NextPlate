@@ -6,12 +6,12 @@ Home Assistant custom integration for meal planning (lunch/dinner). Repo is dist
 - Integration lives entirely in `custom_components/nextplate/` — one flat package, no `src/`, no build step, no package manager.
 - Code and classes are consistently named **NextPlate** (`NextPlateStore`, `NextPlatePanel`), matching the product/domain `nextplate`.
 - The whole UI is one hand-written web component with shadow DOM: `frontend/nextplate-panel.js` (~1700 lines, all CSS in the `_renderShell()` template string). There is no framework and no bundler.
-- Python: `__init__.py` (setup, services, websocket commands), `store.py` (persistence + carry-over logic), `calendar.py` (calendar entity), `const.py` (slots, calendar times, URLs).
+- Python: `__init__.py` (setup, services, websocket commands), `store.py` (persistence + carry-over logic), `calendar.py` (calendar entity), `sensor.py` (next-meal sensor), `const.py` (slots, calendar times, URLs).
 
 ## Verify (no test suite, no linter)
 - `python3 -m py_compile custom_components/nextplate/*.py`
 - `node --check custom_components/nextplate/frontend/nextplate-panel.js`
-- CI only runs hassfest + HACS validation (`.github/workflows/validate.yml`); there are no local tests. `__pycache__/` and `.DS_Store` are gitignored.
+- CI only runs hassfest + HACS validation (`.github/workflows/validate.yml`); there are no local tests — verify new Python logic by loading the module with stubbed `homeassistant.*` modules and exercising its pure helpers (see `sensor.py`: `next_meal`, `slot_payload`). `__pycache__/` and `.DS_Store` are gitignored.
 
 ## Frontend reload quirk
 - `nextplate-panel.js` is served from `STATIC_URL_PATH` with `?v=<file mtime>` read **at setup time** (`__init__.py`). Editing the JS does nothing until Home Assistant restarts/reloads the integration, then the URL changes so browsers pick it up. The module can execute twice in the same scoped registry (update while the frontend tab stayed open); the `customElements.get` guard at the end of the file is load-bearing — don't remove it.
@@ -34,6 +34,7 @@ Home Assistant custom integration for meal planning (lunch/dinner). Repo is dist
 ## Contract between backend and frontend
 - WS commands: `nextplate/get_meals`, `nextplate/set_persons`, `nextplate/set_extra_meals`, `nextplate/get_stash`, `nextplate/set_stash`.
 - Services: `nextplate.set_meal`, `nextplate.delete_meal` (both fire the `nextplate_updated` bus event).
+- Entities: `calendar.nextplate` plus `sensor.nextplate_next_meal` (state = next meal name, `unknown` when nothing is planned; attributes `date`, `slot`, `meal`, `persons`, `person_ids`, `extras`, `today`, `tomorrow`). The sensor listens to store updates and re-renders at each slot start (12:00/18:30) so it rolls over without polling.
 - Frontend live-syncs by subscribing to `nextplate_updated` — every write path must fire it, or the UI goes stale.
 
 ## Conventions that differ from defaults

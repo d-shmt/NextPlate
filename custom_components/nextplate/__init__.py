@@ -26,7 +26,7 @@ from .const import (
 )
 from .store import NextPlateStore
 
-PLATFORMS: list[Platform] = [Platform.CALENDAR]
+PLATFORMS: list[Platform] = [Platform.CALENDAR, Platform.SENSOR]
 
 SERVICE_SET_MEAL = "set_meal"
 SERVICE_DELETE_MEAL = "delete_meal"

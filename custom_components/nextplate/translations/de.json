@@ -59,5 +59,12 @@
         "dinner": "Abend"
       }
     }
+  },
+  "entity": {
+    "sensor": {
+      "next_meal": {
+        "name": "Nächste Mahlzeit"
+      }
+    }
   }
 }

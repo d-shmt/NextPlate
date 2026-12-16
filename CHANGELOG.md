@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.0](https://github.com/d-shmt/NextPlate/compare/0.7.1...0.8.0) (2026-12-16)
+
+
+### Features
+
+* move person assignments and extras along with dragged meals ([48a932c](https://github.com/d-shmt/NextPlate/commit/48a932c56e6bc7312f69351faf328467d6314080))
+
 ## [0.7.1](https://github.com/d-shmt/NextPlate/compare/0.7.0...0.7.1) (2026-12-16)
 
 

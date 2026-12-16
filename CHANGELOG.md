@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.1](https://github.com/d-shmt/NextPlate/compare/0.7.0...0.7.1) (2026-12-16)
+
+
+### Bug Fixes
+
+* carry person assignments and extra meals over to the next lunch ([86b084c](https://github.com/d-shmt/NextPlate/commit/86b084c053d59a1a3b0fca4f39d9b191e36da46a))
+
 ## [0.7.0](https://github.com/d-shmt/NextPlate/compare/0.6.1...0.7.0) (2026-12-15)
 
 

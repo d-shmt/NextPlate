@@ -856,46 +856,115 @@ class NextPlatePanel extends HTMLElement {
     await this._loadMeals();
   }
 
+  _slotBundle(dayData, slot) {
+    return {
+      meal: (dayData?.[slot] || "").trim(),
+      persons: [...(dayData?.[`${slot}_persons`] || [])],
+      extras: JSON.parse(JSON.stringify(dayData?.[`${slot}_extra`] || [])),
+    };
+  }
+
+  async _wsSetPersons(dateStr, slot, persons) {
+    await this._hass.callWS({
+      type: "nextplate/set_persons",
+      date: dateStr,
+      slot,
+      persons: [...persons],
+    });
+  }
+
+  async _wsSetExtras(dateStr, slot, extras) {
+    await this._hass.callWS({
+      type: "nextplate/set_extra_meals",
+      date: dateStr,
+      slot,
+      extras: JSON.parse(JSON.stringify(extras)),
+    });
+  }
+
+  async _applyBundle(dateStr, slot, bundle) {
+    await this._saveMeal(dateStr, slot, bundle.meal);
+    await this._wsSetPersons(dateStr, slot, bundle.persons);
+    await this._wsSetExtras(dateStr, slot, bundle.extras);
+  }
+
   async _moveOrSwapMeal(srcDate, srcSlot, srcMeal, dstDate, dstSlot, dstMeal, extraIdx = undefined) {
     if (!this._hass) return;
+    // Copy from the meal stash: only the meal text is taken over; persons
+    // and extras of the target slot stay as they are.
     if (!srcDate || !srcSlot) {
       await this._saveMeal(dstDate, dstSlot, srcMeal);
       return;
     }
-    if (srcDate === dstDate && srcSlot === dstSlot) return;
+    if (extraIdx === undefined && srcDate === dstDate && srcSlot === dstSlot) return;
 
+    const clone = (v) => JSON.parse(JSON.stringify(v));
+    const srcDay = this._meals[srcDate] || {};
+    const dstDay = this._meals[dstDate] || {};
+    const dstBundle = this._slotBundle(dstDay, dstSlot);
+    const dstOccupied =
+      Boolean(dstBundle.meal) || dstBundle.persons.length > 0 || dstBundle.extras.length > 0;
+
+    let srcBundle;
     if (extraIdx !== undefined) {
-      const srcExtras = [...(this._meals[srcDate]?.[`${srcSlot}_extra`] || [])];
-      srcExtras.splice(extraIdx, 1);
-      await this._hass.callWS({
-        type: "nextplate/set_extra_meals",
-        date: srcDate,
-        slot: srcSlot,
-        extras: srcExtras,
-      });
-      await this._saveMeal(dstDate, dstSlot, srcMeal);
-      return;
+      const extra = (srcDay[`${srcSlot}_extra`] || [])[extraIdx];
+      if (!extra) return;
+      srcBundle = {
+        meal: (extra.meal || "").trim(),
+        persons: [...(extra.persons || [])],
+        extras: [],
+      };
+    } else {
+      srcBundle = this._slotBundle(srcDay, srcSlot);
+      if (!srcBundle.meal) srcBundle.meal = (srcMeal || "").trim();
     }
 
-    await this._hass.callService("nextplate", "set_meal", {
-      date: dstDate,
-      slot: dstSlot,
-      meal: srcMeal,
-      carry_over: dstSlot === "dinner",
-    });
+    // 1) Place the dragged bundle on the target slot.
+    await this._applyBundle(dstDate, dstSlot, srcBundle);
 
-    if (dstMeal && dstMeal.trim()) {
-      await this._hass.callService("nextplate", "set_meal", {
-        date: srcDate,
-        slot: srcSlot,
-        meal: dstMeal.trim(),
-        carry_over: srcSlot === "dinner",
-      });
+    // 2) Resolve the source slot.
+    if (extraIdx !== undefined) {
+      const remaining = clone(srcDay[`${srcSlot}_extra`] || []);
+      remaining.splice(extraIdx, 1);
+      if (dstOccupied) {
+        // The displaced main meal (and its extras) survive as extra meals
+        // of the source slot instead of being overwritten.
+        if (dstBundle.meal) {
+          remaining.push({ meal: dstBundle.meal, persons: [...dstBundle.persons] });
+        }
+        remaining.push(...clone(dstBundle.extras));
+      }
+      await this._wsSetExtras(srcDate, srcSlot, remaining);
+    } else if (dstOccupied) {
+      // Swap: the target slot's bundle moves back to the source slot.
+      if (dstBundle.meal) {
+        await this._applyBundle(srcDate, srcSlot, dstBundle);
+      } else {
+        // Target only had persons/extras: clear the meal, keep them here.
+        const dstIsCarriedLunch =
+          srcSlot === "dinner" &&
+          dstDate === this._formatIso(this._addDays(new Date(`${srcDate}T00:00:00`), 1)) &&
+          dstSlot === "lunch";
+        await this._hass.callService("nextplate", "delete_meal", {
+          date: srcDate,
+          slot: srcSlot,
+          carry_over: srcSlot === "dinner" && !dstIsCarriedLunch,
+        });
+        await this._wsSetPersons(srcDate, srcSlot, dstBundle.persons);
+        await this._wsSetExtras(srcDate, srcSlot, dstBundle.extras);
+      }
     } else {
+      // Move to an empty slot: clear the source. When moving a dinner out,
+      // also clean its carried-over lunch if it is still the exact copy
+      // (the backend guards on meal+persons+extras matching).
+      const dstIsCarriedLunch =
+        srcSlot === "dinner" &&
+        dstDate === this._formatIso(this._addDays(new Date(`${srcDate}T00:00:00`), 1)) &&
+        dstSlot === "lunch";
       await this._hass.callService("nextplate", "delete_meal", {
         date: srcDate,
         slot: srcSlot,
-        carry_over: false,
+        carry_over: srcSlot === "dinner" && !dstIsCarriedLunch,
       });
     }
 

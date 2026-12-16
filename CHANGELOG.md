@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.9.0](https://github.com/d-shmt/NextPlate/compare/0.8.0...0.9.0) (2026-12-16)
+
+
+### Features
+
+* add a next-meal sensor entity ([4d5fbb5](https://github.com/d-shmt/NextPlate/commit/4d5fbb5cdc7283733fa814c320dcdee95ab4c96e))
+
 ## [0.8.0](https://github.com/d-shmt/NextPlate/compare/0.7.1...0.8.0) (2026-12-16)
 
 

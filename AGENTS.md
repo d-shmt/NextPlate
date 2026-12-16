@@ -28,7 +28,7 @@ Home Assistant custom integration for meal planning (lunch/dinner). Repo is dist
 - `*_persons` and `*_extra` are optional keys, removed when empty (`ws_set_persons` / `ws_set_extra_meals`).
 - Meal stash lives in a separate HA Store (`nextplate_stash`, `{"stash": [...]}` max 60, newest first) via `get_stash`/`set_stash`; the panel migrates the former per-browser localStorage stash on first load, then syncs every change (300 ms debounce, `set_stash` fires `nextplate_updated`).
 - Person IDs are raw `person.*` entity IDs; names/avatars are resolved on the frontend via `hass.states`.
-- Carry-over: setting `dinner` with `carry_over=True` also writes the next day's `lunch`; deleting `dinner` with carry-over removes the next day's `lunch` only if it still equals the old value. Frontend always sends `carry_over = (slot === "dinner")`.
+- Carry-over is a 1:1 copy: setting `dinner` with `carry_over=True` writes the next day's `lunch` with the same meal, person assignment and extras (`_mirror_dinner_to_next_lunch`). Later dinner person/extra changes keep mirroring onto the carried lunch as long as its meal still matches; a manually edited lunch is left alone. Deleting `dinner` with carry-over removes the carried lunch only if meal, persons and extras still match exactly. Deleting a meal also removes its `*_persons`/`*_extra`. Frontend always sends `carry_over = (slot === "dinner")`.
 - Legacy slot values `mittag`/`abend` (<= 0.1.1) are accepted as aliases everywhere (`normalize_slot()` in `const.py`) and stored keys are migrated to `lunch`/`dinner` on load (`NextPlateStore._migrate_legacy_keys`). Don't remove the aliases without a major release.
 
 ## Contract between backend and frontend

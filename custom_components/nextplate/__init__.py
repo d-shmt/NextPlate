@@ -23,7 +23,6 @@ from .const import (
     SLOT_DINNER,
     STATIC_URL_PATH,
     VALID_SLOTS,
-    normalize_slot,
 )
 from .store import NextPlateStore
 
@@ -187,14 +186,7 @@ async def ws_set_persons(
 ) -> None:
     """Set or clear optional person assignments for a meal slot."""
     store: NextPlateStore = hass.data[DOMAIN]["store"]
-    day_key = msg["date"]
-    key = f"{normalize_slot(msg['slot'])}_persons"
-    day_data = store._data.setdefault(day_key, {})
-    persons = [p for p in msg["persons"] if p]
-    if persons:
-        day_data[key] = persons
-    else:
-        day_data.pop(key, None)
+    store.set_slot_persons(msg["date"], msg["slot"], msg["persons"])
     await store.async_save()
     hass.bus.async_fire(f"{DOMAIN}_updated")
     connection.send_result(msg["id"], {"ok": True})
@@ -223,18 +215,7 @@ async def ws_set_extra_meals(
 ) -> None:
     """Set or clear extra meals for a given day and slot."""
     store: NextPlateStore = hass.data[DOMAIN]["store"]
-    day_key = msg["date"]
-    key = f"{normalize_slot(msg['slot'])}_extra"
-    day_data = store._data.setdefault(day_key, {})
-    extras = [
-        {"meal": item["meal"].strip(), "persons": [p for p in item.get("persons", []) if p]}
-        for item in msg["extras"]
-        if item["meal"].strip()
-    ]
-    if extras:
-        day_data[key] = extras
-    else:
-        day_data.pop(key, None)
+    store.set_slot_extras(msg["date"], msg["slot"], msg["extras"])
     await store.async_save()
     hass.bus.async_fire(f"{DOMAIN}_updated")
     connection.send_result(msg["id"], {"ok": True})

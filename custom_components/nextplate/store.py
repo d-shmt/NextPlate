@@ -1,6 +1,7 @@
 """Persistent storage and meal-planning logic for NextPlate."""
 from __future__ import annotations
 
+import copy
 from collections.abc import Callable
 from datetime import date, timedelta
 from typing import Any
@@ -124,6 +125,64 @@ class NextPlateStore:
         self._migrate_legacy_keys()
         return dict(self._data.get(day.isoformat(), {}))
 
+    def _mirror_dinner_to_next_lunch(self, day_key: str) -> None:
+        """Mirror a dinner's persons/extras onto its carried-over lunch.
+
+        Only applies while the next day's lunch still equals the dinner meal
+        (i.e. it is the carried copy); a manually edited lunch is left alone.
+        """
+        day_data = self._data.get(day_key, {})
+        meal = day_data.get(SLOT_DINNER)
+        if not meal:
+            return
+        next_key = (date.fromisoformat(day_key) + timedelta(days=1)).isoformat()
+        next_data = self._data.get(next_key)
+        if not next_data or next_data.get(SLOT_LUNCH) != meal:
+            return
+        persons = day_data.get(f"{SLOT_DINNER}_persons")
+        if persons:
+            next_data[f"{SLOT_LUNCH}_persons"] = list(persons)
+        else:
+            next_data.pop(f"{SLOT_LUNCH}_persons", None)
+        extras = day_data.get(f"{SLOT_DINNER}_extra")
+        if extras:
+            next_data[f"{SLOT_LUNCH}_extra"] = copy.deepcopy(extras)
+        else:
+            next_data.pop(f"{SLOT_LUNCH}_extra", None)
+
+    def set_slot_persons(self, day_key: str, slot: str, persons: list[str]) -> None:
+        """Set or clear the person assignment of a slot (no persistence)."""
+        slot = normalize_slot(slot)
+        day_data = self._data.setdefault(day_key, {})
+        key = f"{slot}_persons"
+        cleaned = [p for p in persons if p]
+        if cleaned:
+            day_data[key] = cleaned
+        else:
+            day_data.pop(key, None)
+        if slot == SLOT_DINNER:
+            self._mirror_dinner_to_next_lunch(day_key)
+
+    def set_slot_extras(self, day_key: str, slot: str, extras: list[Any]) -> None:
+        """Set or clear the extra meals of a slot (no persistence)."""
+        slot = normalize_slot(slot)
+        day_data = self._data.setdefault(day_key, {})
+        key = f"{slot}_extra"
+        cleaned = [
+            {
+                "meal": item["meal"].strip(),
+                "persons": [p for p in item.get("persons", []) if p],
+            }
+            for item in extras
+            if isinstance(item, dict) and str(item.get("meal", "")).strip()
+        ]
+        if cleaned:
+            day_data[key] = cleaned
+        else:
+            day_data.pop(key, None)
+        if slot == SLOT_DINNER:
+            self._mirror_dinner_to_next_lunch(day_key)
+
     async def async_set_meal(
         self,
         day: date,
@@ -134,7 +193,8 @@ class NextPlateStore:
         """Set or clear a meal for a given day and slot.
 
         When slot is 'dinner' and carry_over is True, the next day's 'lunch'
-        is automatically updated to the same meal.
+        is automatically updated to the same meal, including its person
+        assignment and extra meals (1:1 copy).
         """
         slot = normalize_slot(slot)
         if slot not in VALID_SLOTS:
@@ -152,6 +212,7 @@ class NextPlateStore:
         if slot == SLOT_DINNER and carry_over:
             next_day_key = (day + timedelta(days=1)).isoformat()
             self._data.setdefault(next_day_key, {})[SLOT_LUNCH] = cleaned
+            self._mirror_dinner_to_next_lunch(day_key)
 
         await self.async_save()
 
@@ -172,14 +233,23 @@ class NextPlateStore:
             return
 
         old_meal = day_meals.pop(slot)
+        old_persons = day_meals.pop(f"{slot}_persons", [])
+        old_extras = day_meals.pop(f"{slot}_extra", [])
         if not day_meals:
             self._data.pop(day_key, None)
 
         if slot == SLOT_DINNER and carry_over:
             next_day_key = (day + timedelta(days=1)).isoformat()
             next_meals = self._data.get(next_day_key)
-            if next_meals and next_meals.get(SLOT_LUNCH) == old_meal:
+            if (
+                next_meals
+                and next_meals.get(SLOT_LUNCH) == old_meal
+                and next_meals.get(f"{SLOT_LUNCH}_persons", []) == old_persons
+                and next_meals.get(f"{SLOT_LUNCH}_extra", []) == old_extras
+            ):
                 next_meals.pop(SLOT_LUNCH, None)
+                next_meals.pop(f"{SLOT_LUNCH}_persons", None)
+                next_meals.pop(f"{SLOT_LUNCH}_extra", None)
                 if not next_meals:
                     self._data.pop(next_day_key, None)
 

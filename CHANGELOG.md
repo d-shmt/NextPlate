@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.11.0](https://github.com/d-shmt/NextPlate/compare/0.10.1...0.11.0) (2026-12-26)
+
+
+### Features
+
+* add three logo variants and remove gradients ([891ce4c](https://github.com/d-shmt/NextPlate/commit/891ce4c7f3dcd9fc0f7ac586d38a032ca5e7bc5f))
+
+
+### Bug Fixes
+
+* initialize _ingredientsOpen flag in constructor ([6ce99e9](https://github.com/d-shmt/NextPlate/commit/6ce99e98b71ff638464c0ba2429257580545250f))
+* restore ingredients popup methods and improve button styling ([2fc9980](https://github.com/d-shmt/NextPlate/commit/2fc99800a1c29d02fa67046621ce5f3f77ccdab2))
+
 ## [0.10.1](https://github.com/d-shmt/NextPlate/compare/0.10.0...0.10.1) (2026-12-26)
 
 

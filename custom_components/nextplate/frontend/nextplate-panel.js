@@ -1679,7 +1679,7 @@ class NextPlatePanel extends HTMLElement {
       .ingredients-drawer {position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; z-index: 100; display: none}
 .ingredients-drawer-backdrop {position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(0, 0, 0, 0.4); z-index: 101}
 .ingredients-drawer-backdrop.open {display: block}
-.ingredients-drawer-content {position: fixed; top: 20px; right: 20px; width: 320px; max-width: 90vw; background: var(--card-background-color, #1c1c1c); border: 1px solid var(--divider-color, rgba(255, 255, 255, 0.15)); border-radius: 12px; padding: 24px; box-shadow: -8px 0 24px rgba(0, 0, 0, 0.4); z-index: 102; color: var(--primary-text-color, #fff); display: none}
+.ingredients-drawer-content {position: fixed; top: 20px; right: 20px; width: 320px; max-width: 90vw; background: var(--card-background-color, #1c1c1c); border: 1px solid var(--divider-color, rgba(255, 255, 255, 0.15)); border-radius: 12px; padding: 24px; box-shadow: -8px 0 24px rgba(0, 0, 0, 0.4); z-index: 102; color: var(--primary-text-color, #fff)}
 :host([light]) .ingredients-drawer-content {background: var(--card-background-color, #ffffff); border: 1px solid var(--divider-color, rgba(0, 0, 0, 0.14)); box-shadow: -8px 0 24px rgba(0, 0, 0, 0.15); color: var(--primary-text-color, #212121)}
 .ingredients-drawer-content.open {display: block}
 .ingredients-drawer-header {display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; padding-bottom: 16px; border-bottom: 1px solid var(--divider-color, rgba(255, 255, 255, 0.2))}
@@ -2695,8 +2695,8 @@ class NextPlatePanel extends HTMLElement {
     backdrop.addEventListener("click", closeDrawer);
     closeBtn.addEventListener("click", closeDrawer);
 
-    document.body.appendChild(backdrop);
-    document.body.appendChild(content);
+    this.shadowRoot.appendChild(backdrop);
+    this.shadowRoot.appendChild(content);
     renderList();
   }
 

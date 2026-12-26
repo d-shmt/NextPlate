@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.11.2](https://github.com/d-shmt/NextPlate/compare/0.11.1...0.11.2) (2026-12-26)
+
+
+### Bug Fixes
+
+* move ingredients button into slot row and use basket icon ([6184a35](https://github.com/d-shmt/NextPlate/commit/6184a3528005ff81dbc5d964213e7940b815e8e4))
+
 ## [0.11.1](https://github.com/d-shmt/NextPlate/compare/0.11.0...0.11.1) (2026-12-26)
 
 

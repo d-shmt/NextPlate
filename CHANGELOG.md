@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.11.4](https://github.com/d-shmt/NextPlate/compare/0.11.3...0.11.4) (2026-12-26)
+
+
+### Bug Fixes
+
+* call todo.get_items with target and returnResponse ([775b2d8](https://github.com/d-shmt/NextPlate/commit/775b2d8250cc0aa4e99f6d054779d4179a4567c9))
+
 ## [0.11.3](https://github.com/d-shmt/NextPlate/compare/0.11.2...0.11.3) (2026-12-26)
 
 

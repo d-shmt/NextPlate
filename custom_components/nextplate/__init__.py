@@ -262,3 +262,38 @@ async def ws_set_ingredients(
     await store.async_save()
     hass.bus.async_fire(f"{DOMAIN}_updated")
     connection.send_result(msg["id"], {"ok": True})
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "nextplate/get_stash",
+    }
+)
+@websocket_api.async_response
+async def ws_get_stash(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+) -> None:
+    """Return the meal stash over WebSocket."""
+    store: NextPlateStore = hass.data[DOMAIN]["store"]
+    connection.send_result(msg["id"], {"stash": store.get_stash()})
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "nextplate/set_stash",
+        vol.Required("stash"): [str],
+    }
+)
+@websocket_api.async_response
+async def ws_set_stash(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+) -> None:
+    """Replace the meal stash and notify other clients."""
+    store: NextPlateStore = hass.data[DOMAIN]["store"]
+    await store.async_set_stash(msg["stash"])
+    hass.bus.async_fire(f"{DOMAIN}_updated")
+    connection.send_result(msg["id"], {"ok": True})

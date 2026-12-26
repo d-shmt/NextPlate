@@ -1400,20 +1400,6 @@ class NextPlatePanel extends HTMLElement {
           justify-content: center;
           padding: 8px 10px;
         }
-        .slot-label .icon-btn {
-          padding: 2px 4px;
-          border-radius: 4px;
-          background: transparent;
-          border: none;
-          color: var(--secondary-text-color, #aaa);
-          cursor: pointer;
-        }
-        .slot-label .icon-btn:hover {
-          color: var(--np-accent);
-        }
-        :host([light]) .slot-label .icon-btn {
-          color: var(--secondary-text-color, #666);
-        }
         .history-list {
           flex: 1;
           overflow-y: auto;
@@ -2207,19 +2193,6 @@ class NextPlatePanel extends HTMLElement {
     labelEl.className = "slot-label";
     labelEl.innerHTML = `<span>${label}</span>`;
 
-    const ingredientsBtn = document.createElement("button");
-    ingredientsBtn.type = "button";
-    ingredientsBtn.className = "icon-btn";
-    ingredientsBtn.title = this._t("ingredients");
-    ingredientsBtn.setAttribute("aria-label", this._t("ingredients"));
-    ingredientsBtn.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5v14l12-7z"/></svg>';
-    ingredientsBtn.addEventListener("mousedown", (e) => e.preventDefault());
-    ingredientsBtn.addEventListener("click", (e) => {
-      e.stopPropagation();
-      this._openIngredientsPopup(dateStr, slot, value, assignedPersons);
-    });
-    labelEl.appendChild(ingredientsBtn);
-
     const personsInSystem = this._getPersons();
     const hasIndividual =
       assignedPersons.length > 0 || extraMeals.some((x) => (x.persons || []).length > 0);
@@ -2398,6 +2371,20 @@ class NextPlatePanel extends HTMLElement {
 
     row.appendChild(personSlot);
     row.appendChild(clearBtn);
+
+    const ingredientsBtn = document.createElement("button");
+    ingredientsBtn.type = "button";
+    ingredientsBtn.className = "clear-btn";
+    ingredientsBtn.title = this._t("ingredients");
+    ingredientsBtn.setAttribute("aria-label", this._t("ingredients"));
+    ingredientsBtn.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5.5,21C4.72,21 4.04,20.55 3.71,19.9V19.9L1.1,10.44L1,10A1,1 0 0,1 2,9H6.58L11.18,2.43C11.36,2.17 11.66,2 12,2C12.34,2 12.65,2.17 12.83,2.44L17.42,9H22A1,1 0 0,1 23,10L22.96,10.29L20.29,19.9C19.96,20.55 19.28,21 18.5,21H5.5M12,4.74L9,9H15L12,4.74M12,13A2,2 0 0,0 10,15A2,2 0 0,0 12,17A2,2 0 0,0 14,15A2,2 0 0,0 12,13Z"/></svg>';
+    ingredientsBtn.addEventListener("mousedown", (e) => e.preventDefault());
+    ingredientsBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      this._openIngredientsPopup(dateStr, slot, value, assignedPersons);
+    });
+    row.appendChild(ingredientsBtn);
+
     wrapper.appendChild(labelEl);
     wrapper.appendChild(row);
 

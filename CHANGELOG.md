@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.10.0](https://github.com/d-shmt/NextPlate/compare/0.9.1...0.10.0) (2026-12-26)
+
+
+### Features
+
+* Add ingredients support with popup and To-Do list integration ([300cc65](https://github.com/d-shmt/NextPlate/commit/300cc65fb83cd637f5edef076a88772c2f113731))
+
+
+### Bug Fixes
+
+* correct syntax error in ws_set_extra_meals schema ([fe83d5a](https://github.com/d-shmt/NextPlate/commit/fe83d5a6f9bd24d1efddd78015ca4a075aa490de))
+
 ## [0.9.1](https://github.com/d-shmt/NextPlate/compare/0.9.0...0.9.1) (2026-12-26)
 
 

@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.11.5](https://github.com/d-shmt/NextPlate/compare/0.11.4...0.11.5) (2026-12-26)
+
+
+### Bug Fixes
+
+* drop return_response from nextplate WS command calls ([7eb37f4](https://github.com/d-shmt/NextPlate/commit/7eb37f4a937c0c89d9b2cda8223ec063e134aa04))
+
 ## [0.11.4](https://github.com/d-shmt/NextPlate/compare/0.11.3...0.11.4) (2026-12-26)
 
 

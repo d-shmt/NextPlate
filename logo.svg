@@ -2,23 +2,23 @@
   <title id="np-title">NextPlate</title>
   <desc id="np-desc">NextPlate logo: a week grid of five planned meals whose last slot is a filled plate with a forward arrow, followed by the wordmark.</desc>
   <defs>
-  <!-- grid: rust -> mauve, legible on light and on dark -->
+  <!-- grid: crushed-berry -> icy-aqua -> pastel-petal -> dusty-olive -->
   <linearGradient id="npGrid" gradientUnits="userSpaceOnUse" x1="21" y1="49" x2="179" y2="151">
-    <stop offset="0" stop-color="#8A2F20"/>
-    <stop offset="0.55" stop-color="#A2565F"/>
-    <stop offset="1" stop-color="#B9737F"/>
+    <stop offset="0" stop-color="#880d1e"/>
+    <stop offset="0.3333" stop-color="#a8f9ff"/>
+    <stop offset="0.6667" stop-color="#eac5d8"/>
+    <stop offset="1" stop-color="#73877b"/>
   </linearGradient>
-  <!-- plate rim: the plum/thistle accent -->
+  <!-- plate rim: icy aqua -->
   <linearGradient id="npAccent" gradientUnits="userSpaceOnUse" x1="133" y1="105" x2="179" y2="151">
-    <stop offset="0" stop-color="#E2AEDD"/>
-    <stop offset="1" stop-color="#EBCBF4"/>
+    <stop offset="0" stop-color="#a8f9ff"/>
   </linearGradient>
-  <!-- wordmark: "Next" in chestnut, "Plate" fading into the plum accent -->
+  <!-- wordmark: "Next" then "Plate" through the four palette colors -->
   <linearGradient id="npWord" gradientUnits="userSpaceOnUse" x1="141.00" y1="0" x2="477.55" y2="0">
-    <stop offset="0" stop-color="#983628"/>
-    <stop offset="0.5" stop-color="#9E4A55"/>
-    <stop offset="0.78" stop-color="#BE7E9E"/>
-    <stop offset="1" stop-color="#E2AEDD"/>
+      <stop offset="0" stop-color="#880d1e"/>
+      <stop offset="0.3333" stop-color="#a8f9ff"/>
+      <stop offset="0.6667" stop-color="#eac5d8"/>
+      <stop offset="1" stop-color="#73877b"/>
   </linearGradient>
   </defs>
   <!-- mark -->
@@ -31,9 +31,9 @@
       <rect x="21" y="105" width="46" height="46" rx="13" stroke="url(#npGrid)" stroke-width="5"/>
       <rect x="77" y="105" width="46" height="46" rx="13" stroke="url(#npGrid)" stroke-width="5"/>
       <!-- the plate: solid disc, accent rim, next arrow -->
-      <circle cx="156" cy="128" r="23" fill="#2E0E02"/>
+      <circle cx="156" cy="128" r="23" fill="#880d1e"/>
       <circle cx="156" cy="128" r="23" stroke="url(#npAccent)" stroke-width="5"/>
-      <path d="M151 119L160 128L151 137" stroke="#EBCBF4" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M151 119L160 128L151 137" stroke="#eac5d8" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
     </g>
   </g>
   <!-- wordmark (outlined, no font required) -->

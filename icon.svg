@@ -1,32 +1,19 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 500" width="500" height="500" preserveAspectRatio="xMidYMid meet" role="img" aria-labelledby="np-title np-desc">
   <title id="np-title">NextPlate</title>
   <desc id="np-desc">NextPlate app icon: a week grid of five planned meals whose last slot is a filled plate with a forward arrow.</desc>
-  <defs>
-  <!-- grid: crushed-berry -> icy-aqua -> pastel-petal -> dusty-olive -->
-  <linearGradient id="npGrid" gradientUnits="userSpaceOnUse" x1="21" y1="49" x2="179" y2="151">
-    <stop offset="0" stop-color="#880d1e"/>
-    <stop offset="0.3333" stop-color="#a8f9ff"/>
-    <stop offset="0.6667" stop-color="#eac5d8"/>
-    <stop offset="1" stop-color="#73877b"/>
-  </linearGradient>
-  <!-- plate rim: icy aqua -->
-  <linearGradient id="npAccent" gradientUnits="userSpaceOnUse" x1="133" y1="105" x2="179" y2="151">
-    <stop offset="0" stop-color="#a8f9ff"/>
-  </linearGradient>
-  </defs>
   <!-- transparent background, so it works on light and dark themes -->
   <g transform="translate(-34.625 -34.625) scale(2.8750)">
     <g id="np-mark" fill="none">
       <!-- five planned slots -->
-      <rect x="21" y="49" width="46" height="46" rx="13" stroke="url(#npGrid)" stroke-width="5"/>
-      <rect x="77" y="49" width="46" height="46" rx="13" stroke="url(#npGrid)" stroke-width="5"/>
-      <rect x="133" y="49" width="46" height="46" rx="13" stroke="url(#npGrid)" stroke-width="5"/>
-      <rect x="21" y="105" width="46" height="46" rx="13" stroke="url(#npGrid)" stroke-width="5"/>
-      <rect x="77" y="105" width="46" height="46" rx="13" stroke="url(#npGrid)" stroke-width="5"/>
-      <!-- the plate: solid disc, accent rim, next arrow -->
-      <circle cx="156" cy="128" r="23" fill="#880d1e"/>
-      <circle cx="156" cy="128" r="23" stroke="url(#npAccent)" stroke-width="5"/>
-      <path d="M151 119L160 128L151 137" stroke="#eac5d8" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+      <rect x="21" y="49" width="46" height="46" rx="13" stroke="#a8f9ff" stroke-width="5"/>
+      <rect x="77" y="49" width="46" height="46" rx="13" stroke="#880d1e" stroke-width="5"/>
+      <rect x="133" y="49" width="46" height="46" rx="13" stroke="#a8f9ff" stroke-width="5"/>
+      <rect x="21" y="105" width="46" height="46" rx="13" stroke="#a8f9ff" stroke-width="5"/>
+      <rect x="77" y="105" width="46" height="46" rx="13" stroke="#a8f9ff" stroke-width="5"/>
+      <!-- the plate: solid disc with red rim, and a forward arrow -->
+      <circle cx="156" cy="128" r="23" fill="#eac5d8"/>
+      <circle cx="156" cy="128" r="23" stroke="#880d1e" stroke-width="5"/>
+      <path d="M151 119L160 128L151 137" stroke="#880d1e" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
     </g>
   </g>
 </svg>

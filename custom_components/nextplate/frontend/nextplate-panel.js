@@ -384,6 +384,17 @@ class NextPlatePanel extends HTMLElement {
     return text;
   }
 
+  _setDragOverlayEnabled(enabled) {
+    // While a drag that originates from the meal-stash drawer is active,
+    // the backdrop and the drawer must not swallow the drop: they sit on
+    // top of the day/slot rows, so the drop would never reach them.
+    if (!this.shadowRoot) return;
+    for (const id of ["history-backdrop", "history-drawer"]) {
+      const el = this.shadowRoot.getElementById(id);
+      if (el) el.style.pointerEvents = enabled ? "" : "none";
+    }
+  }
+
   _updateTheme() {
     if (!this.shadowRoot) return;
     const isDark = this._hass?.themes?.darkMode ?? window.matchMedia('(prefers-color-scheme: dark)').matches;
@@ -486,17 +497,12 @@ class NextPlatePanel extends HTMLElement {
 
   _getPersons() {
     if (!this._hass?.states) return [];
-    // Brand-colour pairs from logo.svg (rust/mauve/rose/plum/ink), each with
+    // Brand-colour pairs from logo.svg (crushed-berry, icy-aqua, pastel-petal), each with
     // a legible foreground for the initial letter.
     const palette = [
-      { bg: "#8a2f20", fg: "#ffffff" },
-      { bg: "#a2565f", fg: "#ffffff" },
-      { bg: "#b9737f", fg: "#2e0e02" },
-      { bg: "#e2aedd", fg: "#2e0e02" },
-      { bg: "#983628", fg: "#ffffff" },
-      { bg: "#9e4a55", fg: "#ffffff" },
-      { bg: "#be7e9e", fg: "#2e0e02" },
-      { bg: "#2e0e02", fg: "#ebcbf4" },
+      { bg: "#880d1e", fg: "#ffffff" },
+      { bg: "#a8f9ff", fg: "#880d1e" },
+      { bg: "#eac5d8", fg: "#880d1e" },
     ];
     return Object.entries(this._hass.states)
       .filter(([entityId]) => entityId.startsWith("person."))
@@ -983,25 +989,24 @@ class NextPlatePanel extends HTMLElement {
           color: var(--primary-text-color, #fff);
           font-family: var(--paper-font-body1_-_font-family, Roboto, sans-serif);
           box-sizing: border-box;
-          /* NextPlate brand accents (logo.svg): rust -> mauve -> plum */
-          --np-rust: #8a2f20;
-          --np-mauve: #a2565f;
-          --np-rose: #b9737f;
-          --np-plum: #e2aedd;
-          --np-accent: #e2aedd;
-          --np-on-accent: #2e0e02;
-          --np-accent-soft: rgba(226, 174, 221, 0.16);
-          --np-accent-ring: rgba(226, 174, 221, 0.35);
-          --np-bar-fill: linear-gradient(90deg, #a2565f, #e2aedd);
+          /* NextPlate brand accents (logo.svg): crushed-berry -> icy-aqua -> pastel-petal */
+          --np-crushed-berry: #880d1e;
+          --np-icy-aqua: #a8f9ff;
+          --np-pastel-petal: #eac5d8;
+          --np-accent: #eac5d8;
+          --np-on-accent: #880d1e;
+          --np-accent-soft: rgba(234, 197, 216, 0.16);
+          --np-accent-ring: rgba(234, 197, 216, 0.35);
+          --np-bar-fill: linear-gradient(90deg, #880d1e, #a8f9ff);
         }
         :host([light]) {
           background: var(--primary-background-color, #f4f6f8);
           color: var(--primary-text-color, #212121);
-          --np-accent: #8a2f20;
+          --np-accent: #880d1e;
           --np-on-accent: #ffffff;
-          --np-accent-soft: rgba(138, 47, 32, 0.10);
-          --np-accent-ring: rgba(138, 47, 32, 0.18);
-          --np-bar-fill: linear-gradient(90deg, #8a2f20, #a2565f);
+          --np-accent-soft: rgba(136, 13, 30, 0.10);
+          --np-accent-ring: rgba(136, 13, 30, 0.18);
+          --np-bar-fill: linear-gradient(90deg, #880d1e, #a8f9ff);
         }
         .toolbar {
           display: flex;
@@ -2051,12 +2056,14 @@ class NextPlatePanel extends HTMLElement {
     chip.addEventListener("dragstart", (e) => {
       this._dragData = { dateStr: null, slot: null, meal };
       chip.classList.add("dragging");
+      this._setDragOverlayEnabled(false);
       e.dataTransfer.effectAllowed = "copyMove";
       e.dataTransfer.setData("text/plain", meal);
     });
     chip.addEventListener("dragend", () => {
       chip.classList.remove("dragging");
       this._dragData = null;
+      this._setDragOverlayEnabled(true);
       this.shadowRoot.querySelectorAll(".slot.drag-over").forEach((el) => {
         el.classList.remove("drag-over");
       });

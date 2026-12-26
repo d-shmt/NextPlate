@@ -2579,15 +2579,28 @@ class NextPlatePanel extends HTMLElement {
       return;
     }
     const targetId = todoIds[0];
-    // Collect existing todo items via the todo.get_items service
+    // Collect existing todo items via the todo.get_items service.
+    // get_items is a "response only" service: it must be called with
+    // returnResponse = true and the entity target passed separately.
     let items = [];
     try {
-      const result = await this._hass.callService("todo", "get_items", { entity_id: targetId });
+      const result = await this._hass.callService(
+        "todo",
+        "get_items",
+        {},
+        { entity_id: targetId },
+        true,
+        true
+      );
       if (result && typeof result === "object") {
-        for (const key of Object.keys(result)) {
-          const list = result[key];
-          if (list && Array.isArray(list.items)) {
-            items.push(...list.items);
+        if (Array.isArray(result.items)) {
+          items.push(...result.items);
+        } else {
+          for (const key of Object.keys(result)) {
+            const list = result[key];
+            if (list && Array.isArray(list.items)) {
+              items.push(...list.items);
+            }
           }
         }
       }
@@ -2600,10 +2613,14 @@ class NextPlatePanel extends HTMLElement {
       );
       if (!alreadyExists) {
         try {
-          await this._hass.callService("todo", "add_item", {
-            entity_id: targetId,
-            item: ingredient,
-          });
+          await this._hass.callService(
+            "todo",
+            "add_item",
+            { item: ingredient },
+            { entity_id: targetId },
+            true,
+            false
+          );
         } catch (err) {
           console.error("Failed to add todo item:", err);
         }

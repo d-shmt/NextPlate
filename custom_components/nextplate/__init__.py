@@ -89,6 +89,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     websocket_api.async_register_command(hass, ws_set_extra_meals)
     websocket_api.async_register_command(hass, ws_get_stash)
     websocket_api.async_register_command(hass, ws_set_stash)
+    websocket_api.async_register_command(hass, ws_get_ingredients)
+    websocket_api.async_register_command(hass, ws_set_ingredients)
 
     await _async_register_frontend(hass)
 
@@ -197,14 +199,14 @@ async def ws_set_persons(
         vol.Required("type"): "nextplate/set_extra_meals",
         vol.Required("date"): str,
         vol.Required("slot"): vol.In((*VALID_SLOTS, *LEGACY_SLOT_ALIASES)),
-        vol.Required("extras"): [
+        vol.Required("extras": [
             vol.Schema(
                 {
                     vol.Required("meal"): str,
                     vol.Optional("persons", default=[]): [str],
                 }
             )
-        ],
+        ]),
     }
 )
 @websocket_api.async_response
@@ -223,34 +225,40 @@ async def ws_set_extra_meals(
 
 @websocket_api.websocket_command(
     {
-        vol.Required("type"): "nextplate/get_stash",
+        vol.Required("type"): "nextplate/get_ingredients",
+        vol.Required("date"): str,
+        vol.Required("slot"): vol.In((*VALID_SLOTS, *LEGACY_SLOT_ALIASES)),
     }
 )
 @websocket_api.async_response
-async def ws_get_stash(
+async def ws_get_ingredients(
     hass: HomeAssistant,
     connection: websocket_api.ActiveConnection,
     msg: dict[str, Any],
 ) -> None:
-    """Return the meal stash over WebSocket."""
+    """Return ingredients for a given day and slot."""
     store: NextPlateStore = hass.data[DOMAIN]["store"]
-    connection.send_result(msg["id"], {"stash": store.get_stash()})
+    ingredients = store.get_slot_ingredients(msg["date"], msg["slot"])
+    connection.send_result(msg["id"], {"ingredients": ingredients})
 
 
 @websocket_api.websocket_command(
     {
-        vol.Required("type"): "nextplate/set_stash",
-        vol.Required("stash"): [str],
+        vol.Required("type"): "nextplate/set_ingredients",
+        vol.Required("date"): str,
+        vol.Required("slot"): vol.In((*VALID_SLOTS, *LEGACY_SLOT_ALIASES)),
+        vol.Required("ingredients"): [str],
     }
 )
 @websocket_api.async_response
-async def ws_set_stash(
+async def ws_set_ingredients(
     hass: HomeAssistant,
     connection: websocket_api.ActiveConnection,
     msg: dict[str, Any],
 ) -> None:
-    """Replace the meal stash and notify other clients."""
+    """Set or clear ingredients for a given day and slot."""
     store: NextPlateStore = hass.data[DOMAIN]["store"]
-    await store.async_set_stash(msg["stash"])
+    store.set_slot_ingredients(msg["date"], msg["slot"], msg["ingredients"])
+    await store.async_save()
     hass.bus.async_fire(f"{DOMAIN}_updated")
     connection.send_result(msg["id"], {"ok": True})

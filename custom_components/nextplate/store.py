@@ -183,6 +183,22 @@ class NextPlateStore:
         if slot == SLOT_DINNER:
             self._mirror_dinner_to_next_lunch(day_key)
 
+    def get_slot_ingredients(self, day_key: str, slot: str) -> list[str]:
+        """Return the list of ingredient strings for a given day and slot."""
+        slot = normalize_slot(slot)
+        day_data = self._data.get(day_key, {})
+        return list(day_data.get(f"{slot}_ingredients", []))
+
+    def set_slot_ingredients(self, day_key: str, slot: str, ingredients: list[str]) -> None:
+        """Set the list of ingredient strings for a given day and slot."""
+        slot = normalize_slot(slot)
+        day_data = self._data.setdefault(day_key, {})
+        cleaned = [i.strip() for i in ingredients if i.strip()]
+        if cleaned:
+            day_data[f"{slot}_ingredients"] = cleaned
+        else:
+            day_data.pop(f"{slot}_ingredients", None)
+
     async def async_set_meal(
         self,
         day: date,
@@ -235,6 +251,7 @@ class NextPlateStore:
         old_meal = day_meals.pop(slot)
         old_persons = day_meals.pop(f"{slot}_persons", [])
         old_extras = day_meals.pop(f"{slot}_extra", [])
+        old_ingredients = day_meals.pop(f"{slot}_ingredients", [])
         if not day_meals:
             self._data.pop(day_key, None)
 
@@ -246,10 +263,12 @@ class NextPlateStore:
                 and next_meals.get(SLOT_LUNCH) == old_meal
                 and next_meals.get(f"{SLOT_LUNCH}_persons", []) == old_persons
                 and next_meals.get(f"{SLOT_LUNCH}_extra", []) == old_extras
+                and next_meals.get(f"{SLOT_LUNCH}_ingredients", []) == old_ingredients
             ):
                 next_meals.pop(SLOT_LUNCH, None)
                 next_meals.pop(f"{SLOT_LUNCH}_persons", None)
                 next_meals.pop(f"{SLOT_LUNCH}_extra", None)
+                next_meals.pop(f"{SLOT_LUNCH}_ingredients", None)
                 if not next_meals:
                     self._data.pop(next_day_key, None)
 

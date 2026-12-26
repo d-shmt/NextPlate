@@ -1641,7 +1641,26 @@ class NextPlatePanel extends HTMLElement {
           color: var(--np-accent);
           border-color: var(--np-accent);
         }
-      </style>
+      .ingredients-drawer {position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; z-index: 100; display: none}
+.ingredients-drawer-backdrop {position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(0, 0, 0, 0.4); z-index: 101}
+.ingredients-drawer-backdrop.open {display: block}
+.ingredients-drawer-content {position: fixed; top: 20px; right: 20px; width: 320px; max-width: 90vw; background: var(--card-background-color, #1c1c1c); border: 1px solid var(--divider-color, rgba(255, 255, 255, 0.15)); border-radius: 12px; padding: 24px; box-shadow: -8px 0 24px rgba(0, 0, 0, 0.4); z-index: 102; color: var(--primary-text-color, #fff); display: none}
+:host([light]) .ingredients-drawer-content {background: var(--card-background-color, #ffffff); border: 1px solid var(--divider-color, rgba(0, 0, 0, 0.14)); box-shadow: -8px 0 24px rgba(0, 0, 0, 0.15); color: var(--primary-text-color, #212121)}
+.ingredients-drawer-content.open {display: block}
+.ingredients-drawer-header {display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; padding-bottom: 16px; border-bottom: 1px solid var(--divider-color, rgba(255, 255, 255, 0.2))}
+:host([light]) .ingredients-drawer-header {border-bottom: 1px solid var(--divider-color, rgba(0, 0, 0, 0.14))}
+.ingredients-drawer-header h2 {margin: 0; font-size: 18px; font-weight: 500}
+.ingredients-list {margin-bottom: 16px}
+.ingredients-list li {display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--divider-color, rgba(255, 255, 255, 0.2)); font-size: 13px}
+:host([light]) .ingredients-list li {border-bottom: 1px solid var(--divider-color, rgba(0, 0, 0, 0.14))}
+.ingredients-list .clear-btn {background: transparent; border: none; color: var(--secondary-text-color, #aaa); cursor: pointer; font-size: 12px; padding: 2px 6px; border-radius: 4px}
+:host([light]) .ingredients-list .clear-btn {color: var(--secondary-text-color, #666)}
+.ingredients-list .clear-btn:hover {color: var(--error-color, #f44336)}
+.ingredients-input-row {display: flex; gap: 8px; align-items: center}
+.ingredients-input-row input {flex: 1; min-width: 0; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--divider-color, rgba(255, 255, 255, 0.2)); background: var(--secondary-background-color, rgba(255, 255, 255, 0.06)); color: var(--primary-text-color, #fff); font-size: 13px; outline: none}
+:host([light]) .ingredients-input-row input {border: 1px solid var(--divider-color, rgba(0, 0, 0, 0.18)); background: var(--secondary-background-color, rgba(0, 0, 0, 0.03)); color: var(--primary-text-color, #212121)}
+.ingredients-input-row input:focus {border-color: var(--np-accent); box-shadow: 0 0 0 2px var(--np-accent-ring)}
+.ingredients-input-row .icon-btn {padding: 8px 10px}</style>
       <div class="toolbar">
         <div class="title-group">
           <h1>NextPlate</h1>
@@ -2150,6 +2169,19 @@ class NextPlatePanel extends HTMLElement {
     const labelEl = document.createElement("div");
     labelEl.className = "slot-label";
     labelEl.innerHTML = `<span>${label}</span>`;
+
+    const ingredientsBtn = document.createElement("button");
+    ingredientsBtn.type = "button";
+    ingredientsBtn.className = "icon-btn";
+    ingredientsBtn.title = this._t("ingredients");
+    ingredientsBtn.setAttribute("aria-label", this._t("ingredients"));
+    ingredientsBtn.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5v14l12-7z"/></svg>';
+    ingredientsBtn.addEventListener("mousedown", (e) => e.preventDefault());
+    ingredientsBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      this._openIngredientsPopup(dateStr, slot, value, assignedPersons);
+    });
+    labelEl.appendChild(ingredientsBtn);
 
     const personsInSystem = this._getPersons();
     const hasIndividual =

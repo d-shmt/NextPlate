@@ -11,6 +11,10 @@ SLOT_LUNCH = "lunch"
 SLOT_DINNER = "dinner"
 VALID_SLOTS = (SLOT_LUNCH, SLOT_DINNER)
 
+# Ingredient storage keys per slot
+INGREDIENTS_LUNCH = "lunch_ingredients"
+INGREDIENTS_DINNER = "dinner_ingredients"
+
 # Legacy German slot names used up to 0.1.1. Accepted everywhere a slot is
 # taken so existing automations keep working; stored data is migrated to the
 # keys above on load (see store.py).

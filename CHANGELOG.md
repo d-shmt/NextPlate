@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.11.6](https://github.com/d-shmt/NextPlate/compare/0.11.5...0.11.6) (2026-12-26)
+
+
+### Bug Fixes
+
+* persist ingredients to the meal on popup confirm ([4d3c65b](https://github.com/d-shmt/NextPlate/commit/4d3c65b736939705a38db227a84ab58599df864d))
+
 ## [0.11.5](https://github.com/d-shmt/NextPlate/compare/0.11.4...0.11.5) (2026-12-26)
 
 

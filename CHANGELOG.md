@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.11.3](https://github.com/d-shmt/NextPlate/compare/0.11.2...0.11.3) (2026-12-26)
+
+
+### Bug Fixes
+
+* add return_response: true to all nextplate WS calls ([c54e6d1](https://github.com/d-shmt/NextPlate/commit/c54e6d17d8491f67de616a10175857884aaabfa2))
+
 ## [0.11.2](https://github.com/d-shmt/NextPlate/compare/0.11.1...0.11.2) (2026-12-26)
 
 

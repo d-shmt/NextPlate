@@ -54,6 +54,9 @@ const I18N = {
     longTimeAgo: "Long time ago",
     daysAgo: { one: "{n} day ago", other: "{n} days ago" },
     neverPlanned: "Not in current plan",
+    "ingredients": "Ingredients",
+    "addIngredient": "Add ingredient…",
+    "confirm": "Confirm"
   },
   de: {
     "prevWeek": "Vorherige Woche",
@@ -123,7 +126,10 @@ const I18N = {
       "one": "vor {n} Tag",
       "other": "vor {n} Tagen"
     },
-    "neverPlanned": "Nicht im aktuellen Plan"
+    "neverPlanned": "Nicht im aktuellen Plan",
+    "ingredients": "Zutaten",
+    "addIngredient": "Zutat hinzufügen…",
+    "confirm": "Bestätigen"
   },
   it: {
     "prevWeek": "Settimana precedente",
@@ -193,7 +199,10 @@ const I18N = {
       "one": "{n} giorno fa",
       "other": "{n} giorni fa"
     },
-    "neverPlanned": "Non nel piano attuale"
+    "neverPlanned": "Non nel piano attuale",
+    "ingredients": "Ingredienti",
+    "addIngredient": "Aggiungi ingrediente…",
+    "confirm": "Conferma"
   },
   fr: {
     "prevWeek": "Semaine précédente",
@@ -263,7 +272,10 @@ const I18N = {
       "one": "il y a {n} jour",
       "other": "il y a {n} jours"
     },
-    "neverPlanned": "Pas dans le plan actuel"
+    "neverPlanned": "Pas dans le plan actuel",
+    "ingredients": "Ingrédients",
+    "addIngredient": "Ajouter un ingrédient…",
+    "confirm": "Confirmer"
   },
   es: {
     "prevWeek": "Semana anterior",
@@ -333,7 +345,10 @@ const I18N = {
       "one": "hace {n} día",
       "other": "hace {n} días"
     },
-    "neverPlanned": "No está en el plan actual"
+    "neverPlanned": "No está en el plan actual",
+    "ingredients": "Ingredientes",
+    "addIngredient": "Añadir ingrediente…",
+    "confirm": "Confirmar"
   },
 };
 
@@ -1383,6 +1398,20 @@ class NextPlatePanel extends HTMLElement {
           align-items: center;
           justify-content: center;
           padding: 8px 10px;
+        }
+        .slot-label .icon-btn {
+          padding: 2px 4px;
+          border-radius: 4px;
+          background: transparent;
+          border: none;
+          color: var(--secondary-text-color, #aaa);
+          cursor: pointer;
+        }
+        .slot-label .icon-btn:hover {
+          color: var(--np-accent);
+        }
+        :host([light]) .slot-label .icon-btn {
+          color: var(--secondary-text-color, #666);
         }
         .history-list {
           flex: 1;
@@ -2536,6 +2565,140 @@ class NextPlatePanel extends HTMLElement {
 
     return wrapper;
   }
+
+  _fuzzyMatch(needle, haystack) {
+    const n = (needle || "").trim().toLowerCase();
+    const h = (haystack || "").trim().toLowerCase();
+    if (!n) return true;
+    if (h === n) return true;
+    if (h.includes(n)) return true;
+    if (n.includes(h)) return true;
+    const matched = [...n].filter((c) => h.includes(c)).length;
+    return matched >= Math.max(1, Math.ceil(n.length * 0.67));
+  }
+
+  async _writeToTodoList(ingredients) {
+    if (!this._hass) return;
+    // Collect existing todo items via the todo.get_items service
+    let items = [];
+    try {
+      const result = await this._hass.callService("todo", "get_items", {});
+      if (result && typeof result === "object") {
+        for (const key of Object.keys(result)) {
+          const list = result[key];
+          if (list && Array.isArray(list.items)) {
+            items.push(...list.items);
+          }
+        }
+      }
+    } catch (err) {
+      console.error("Failed to get todo items:", err);
+    }
+    for (const ingredient of ingredients) {
+      const alreadyExists = items.some((item) =>
+        this._fuzzyMatch(ingredient, item.summary || "")
+      );
+      if (!alreadyExists) {
+        try {
+          await this._hass.callService("todo", "add_item", {
+            entity_id: "todo.nextplate",
+            item: ingredient,
+          });
+        } catch (err) {
+          console.error("Failed to add todo item:", err);
+        }
+      }
+    }
+  }
+
+  _openIngredientsPopup(dateStr, slot) {
+    // Load current ingredients for this date and slot
+    const dayData = this._meals[dateStr] || {};
+    let ingredients = Array.isArray(dayData[`${slot}_ingredients`])
+      ? dayData[`${slot}_ingredients`].slice()
+      : [];
+
+    // Build the popup drawer
+    const backdrop = document.createElement("div");
+    backdrop.className = "ingredients-drawer-backdrop";
+
+    const content = document.createElement("div");
+    content.className = "ingredients-drawer-content";
+    content.innerHTML = `
+      <div class="ingredients-drawer-header">
+        <h2>${this._t("ingredients")}</h2>
+        <button class="clear-btn" id="ingredients-close">×</button>
+      </div>
+      <div class="ingredients-list" id="ingredients-list"></div>
+      <div class="ingredients-input-row">
+        <input type="text" id="ingredients-new" placeholder="${this._t("addIngredient")}" />
+        <button class="icon-btn" id="ingredients-confirm" title="${this._t("confirm")}">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M19 13h-6v6h-2v-6H5v6H3v-6h6L5 3h6v6h2v6h6v-6z"/>
+          </svg>
+        </button>
+      </div>
+    `;
+
+    const listEl = content.querySelector("#ingredients-list");
+    const inputEl = content.querySelector("#ingredients-new");
+    const confirmBtn = content.querySelector("#ingredients-confirm");
+    const closeBtn = content.querySelector("#ingredients-close");
+
+    // Render the ingredient list; the input row is always the last bullet
+    const renderList = () => {
+      listEl.innerHTML = "";
+      ingredients.forEach((ing, idx) => {
+        const li = document.createElement("li");
+        li.textContent = ing;
+        const removeBtn = document.createElement("button");
+        removeBtn.className = "clear-btn";
+        removeBtn.textContent = "×";
+        removeBtn.addEventListener("click", () => {
+          ingredients.splice(idx, 1);
+          renderList();
+        });
+        li.appendChild(removeBtn);
+        listEl.appendChild(li);
+      });
+      const inputLi = document.createElement("li");
+      inputLi.appendChild(inputEl);
+      listEl.appendChild(inputLi);
+    };
+
+    // Confirm: write all current ingredients to the todo list
+    confirmBtn.addEventListener("click", async () => {
+      await this._writeToTodoList(ingredients.slice());
+      backdrop.remove();
+      content.remove();
+    });
+
+    // Input: pressing Enter adds the typed ingredient (if new)
+    inputEl.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        const val = inputEl.value.trim();
+        if (val && !ingredients.some((x) => this._fuzzyMatch(val, x))) {
+          ingredients.push(val);
+        }
+        inputEl.value = "";
+        renderList();
+      }
+    });
+
+    const closeDrawer = () => {
+      backdrop.remove();
+      content.remove();
+      this._ingredientsOpen = false;
+    };
+
+    backdrop.addEventListener("click", closeDrawer);
+    closeBtn.addEventListener("click", closeDrawer);
+
+    document.body.appendChild(backdrop);
+    document.body.appendChild(content);
+    renderList();
+  }
+
 }
 
 // Guard against duplicate loads: Home Assistant may execute this module

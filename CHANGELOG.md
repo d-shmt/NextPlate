@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.10.1](https://github.com/d-shmt/NextPlate/compare/0.10.0...0.10.1) (2026-12-26)
+
+
+### Bug Fixes
+
+* restore missing ws_get_stash and ws_set_stash command definitions ([b07d629](https://github.com/d-shmt/NextPlate/commit/b07d62990d7d417cc901d40224b304db1ac6a403))
+
 ## [0.10.0](https://github.com/d-shmt/NextPlate/compare/0.9.1...0.10.0) (2026-12-26)
 
 

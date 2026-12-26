@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.11.1](https://github.com/d-shmt/NextPlate/compare/0.11.0...0.11.1) (2026-12-26)
+
+
+### Bug Fixes
+
+* append ingredients popup to shadowRoot and show content ([e047b91](https://github.com/d-shmt/NextPlate/commit/e047b9171dd637a6dbc262a28dda66201218c6e6))
+
 ## [0.11.0](https://github.com/d-shmt/NextPlate/compare/0.10.1...0.11.0) (2026-12-26)
 
 

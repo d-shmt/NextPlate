@@ -705,6 +705,17 @@ class NextPlatePanel extends HTMLElement {
     }
   }
 
+  async _setSlotIngredients(dateStr, slot, ingredients) {
+    if (!this._hass) return;
+    await this._hass.callWS({
+      type: "nextplate/set_ingredients",
+      date: dateStr,
+      slot,
+      ingredients,
+    });
+    await this._loadMeals();
+  }
+
   async _setExtraMeals(dateStr, slot, extras) {
     if (!this._hass) return;
     await this._hass.callWS({
@@ -2682,6 +2693,7 @@ class NextPlatePanel extends HTMLElement {
     // Confirm: write all current ingredients to the todo list
     confirmBtn.addEventListener("click", async () => {
       await this._writeToTodoList(ingredients.slice());
+      await this._setSlotIngredients(dateStr, slot, ingredients.slice());
       backdrop.remove();
       content.remove();
     });

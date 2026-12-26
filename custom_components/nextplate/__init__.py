@@ -199,14 +199,14 @@ async def ws_set_persons(
         vol.Required("type"): "nextplate/set_extra_meals",
         vol.Required("date"): str,
         vol.Required("slot"): vol.In((*VALID_SLOTS, *LEGACY_SLOT_ALIASES)),
-        vol.Required("extras": [
+        vol.Required("extras"): [
             vol.Schema(
                 {
                     vol.Required("meal"): str,
                     vol.Optional("persons", default=[]): [str],
                 }
             )
-        ]),
+        ],
     }
 )
 @websocket_api.async_response

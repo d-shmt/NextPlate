@@ -368,6 +368,7 @@ class NextPlatePanel extends HTMLElement {
     this._stashDirty = false;
     this._stashPushTimer = null;
     this._rendered = false;
+    this._ingredientsOpen = false;
   }
 
   set hass(hass) {

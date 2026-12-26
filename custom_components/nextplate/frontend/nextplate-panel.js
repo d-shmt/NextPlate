@@ -487,7 +487,7 @@ class NextPlatePanel extends HTMLElement {
   async _loadMeals() {
     if (!this._hass) return;
     try {
-      const res = await this._hass.callWS({ type: "nextplate/get_meals" });
+      const res = await this._hass.callWS({ type: "nextplate/get_meals", return_response: true });
       this._meals = res?.meals || {};
       // Tolerate data written before 0.2.0 (legacy mittag/abend keys) when
       // the backend has not migrated it yet (e.g. HA not restarted yet).
@@ -692,6 +692,7 @@ class NextPlatePanel extends HTMLElement {
       date: dateStr,
       slot,
       persons,
+      return_response: true,
     });
     await this._loadMeals();
     if (persons.length > 0) {
@@ -712,6 +713,7 @@ class NextPlatePanel extends HTMLElement {
       date: dateStr,
       slot,
       extras,
+      return_response: true,
     });
     await this._loadMeals();
   }
@@ -733,7 +735,7 @@ class NextPlatePanel extends HTMLElement {
   async _loadStash() {
     let server = [];
     try {
-      const res = await this._hass.callWS({ type: "nextplate/get_stash" });
+      const res = await this._hass.callWS({ type: "nextplate/get_stash", return_response: true });
       server = Array.isArray(res?.stash) ? res.stash : [];
     } catch (err) {
       console.error("NextPlate: failed to load meal stash", err);
@@ -765,7 +767,7 @@ class NextPlatePanel extends HTMLElement {
     this._stashPushTimer = null;
     if (!this._hass) return;
     try {
-      await this._hass.callWS({ type: "nextplate/set_stash", stash: [...this._stash] });
+      await this._hass.callWS({ type: "nextplate/set_stash", stash: [...this._stash], return_response: true });
       this._stashDirty = false;
       try {
         localStorage.removeItem("nextplate_meal_history");
@@ -892,6 +894,7 @@ class NextPlatePanel extends HTMLElement {
       date: dateStr,
       slot,
       persons: [...persons],
+      return_response: true,
     });
   }
 
@@ -901,6 +904,7 @@ class NextPlatePanel extends HTMLElement {
       date: dateStr,
       slot,
       extras: JSON.parse(JSON.stringify(extras)),
+      return_response: true,
     });
   }
 
@@ -2567,10 +2571,18 @@ class NextPlatePanel extends HTMLElement {
 
   async _writeToTodoList(ingredients) {
     if (!this._hass) return;
+    // Find todo list entities
+    const states = this._hass.states || {};
+    const todoIds = Object.keys(states).filter((id) => id.startsWith("todo."));
+    if (todoIds.length === 0) {
+      console.warn("NextPlate: no todo list entities found");
+      return;
+    }
+    const targetId = todoIds[0];
     // Collect existing todo items via the todo.get_items service
     let items = [];
     try {
-      const result = await this._hass.callService("todo", "get_items", {});
+      const result = await this._hass.callService("todo", "get_items", { entity_id: targetId });
       if (result && typeof result === "object") {
         for (const key of Object.keys(result)) {
           const list = result[key];
@@ -2589,7 +2601,7 @@ class NextPlatePanel extends HTMLElement {
       if (!alreadyExists) {
         try {
           await this._hass.callService("todo", "add_item", {
-            entity_id: "todo.nextplate",
+            entity_id: targetId,
             item: ingredient,
           });
         } catch (err) {

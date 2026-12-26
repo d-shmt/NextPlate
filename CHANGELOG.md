@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.9.1](https://github.com/d-shmt/NextPlate/compare/0.9.0...0.9.1) (2026-12-26)
+
+
+### Bug Fixes
+
+* adapt logo to the new palette ([383ca2b](https://github.com/d-shmt/NextPlate/commit/383ca2b1dc176ade2bfd3f8b2546d450cedf696c))
+
 ## [0.9.0](https://github.com/d-shmt/NextPlate/compare/0.8.0...0.9.0) (2026-12-16)
 
 

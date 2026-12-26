@@ -487,7 +487,7 @@ class NextPlatePanel extends HTMLElement {
   async _loadMeals() {
     if (!this._hass) return;
     try {
-      const res = await this._hass.callWS({ type: "nextplate/get_meals", return_response: true });
+      const res = await this._hass.callWS({ type: "nextplate/get_meals" });
       this._meals = res?.meals || {};
       // Tolerate data written before 0.2.0 (legacy mittag/abend keys) when
       // the backend has not migrated it yet (e.g. HA not restarted yet).
@@ -692,7 +692,6 @@ class NextPlatePanel extends HTMLElement {
       date: dateStr,
       slot,
       persons,
-      return_response: true,
     });
     await this._loadMeals();
     if (persons.length > 0) {
@@ -713,7 +712,6 @@ class NextPlatePanel extends HTMLElement {
       date: dateStr,
       slot,
       extras,
-      return_response: true,
     });
     await this._loadMeals();
   }
@@ -735,7 +733,7 @@ class NextPlatePanel extends HTMLElement {
   async _loadStash() {
     let server = [];
     try {
-      const res = await this._hass.callWS({ type: "nextplate/get_stash", return_response: true });
+      const res = await this._hass.callWS({ type: "nextplate/get_stash" });
       server = Array.isArray(res?.stash) ? res.stash : [];
     } catch (err) {
       console.error("NextPlate: failed to load meal stash", err);
@@ -767,7 +765,7 @@ class NextPlatePanel extends HTMLElement {
     this._stashPushTimer = null;
     if (!this._hass) return;
     try {
-      await this._hass.callWS({ type: "nextplate/set_stash", stash: [...this._stash], return_response: true });
+      await this._hass.callWS({ type: "nextplate/set_stash", stash: [...this._stash] });
       this._stashDirty = false;
       try {
         localStorage.removeItem("nextplate_meal_history");
@@ -894,7 +892,6 @@ class NextPlatePanel extends HTMLElement {
       date: dateStr,
       slot,
       persons: [...persons],
-      return_response: true,
     });
   }
 
@@ -904,7 +901,6 @@ class NextPlatePanel extends HTMLElement {
       date: dateStr,
       slot,
       extras: JSON.parse(JSON.stringify(extras)),
-      return_response: true,
     });
   }
 

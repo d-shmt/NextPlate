@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.11.9](https://github.com/d-shmt/NextPlate/compare/0.11.8...0.11.9) (2026-12-27)
+
+
+### Bug Fixes
+
+* add input event listener for immediate saving + verify drag drop uses dragged meal ([b45dc18](https://github.com/d-shmt/NextPlate/commit/b45dc18343ad43abd0139f25f3835d6bfcd9b071))
+* remove duplicate input event listener ([cb94f38](https://github.com/d-shmt/NextPlate/commit/cb94f3823d0bf98ead4619aaab4cc447913121a5))
+
 ## [0.11.8](https://github.com/d-shmt/NextPlate/compare/0.11.7...0.11.8) (2026-12-27)
 
 

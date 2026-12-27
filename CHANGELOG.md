@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.11.7](https://github.com/d-shmt/NextPlate/compare/0.11.6...0.11.7) (2026-12-27)
+
+
+### Bug Fixes
+
+* case-insensitive dedup of ingredients (Salat / salat → same) ([aed8fdc](https://github.com/d-shmt/NextPlate/commit/aed8fdcc1026cbefa64de3036458cd290aba76df))
+
 ## [0.11.6](https://github.com/d-shmt/NextPlate/compare/0.11.5...0.11.6) (2026-12-26)
 
 

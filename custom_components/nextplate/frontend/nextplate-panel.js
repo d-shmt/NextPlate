@@ -2261,8 +2261,7 @@ class NextPlatePanel extends HTMLElement {
       if (!this._dragData) return;
       const { dateStr: srcDate, slot: srcSlot, meal: srcMeal, extraIdx } = this._dragData;
       this._dragData = null;
-      // Use the dragged meal from _dragData, not the outer 'value' variable
-      this._moveOrSwapMeal(srcDate, srcSlot, srcMeal, dateStr, slot, srcMeal, extraIdx);
+      this._moveOrSwapMeal(srcDate, srcSlot, srcMeal, dateStr, slot, value, extraIdx);
     });
 
     let lastSaved = value;

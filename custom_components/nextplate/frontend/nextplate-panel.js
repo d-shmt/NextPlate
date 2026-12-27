@@ -2292,6 +2292,7 @@ class NextPlatePanel extends HTMLElement {
         }
       });
       input.addEventListener("blur", commit);
+      input.addEventListener("input", commit);
       // Also save on input event for immediate saving (e.g. datalist selection)
       input.addEventListener("input", commit);
 

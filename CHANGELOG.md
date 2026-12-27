@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.11.11](https://github.com/d-shmt/NextPlate/compare/0.11.10...0.11.11) (2026-12-27)
+
+
+### Bug Fixes
+
+* pass target slot's current meal as dstMeal in drop handler ([3206722](https://github.com/d-shmt/NextPlate/commit/3206722d592ee455590e98bbb5b4b4d4fa8589cc))
+
 ## [0.11.10](https://github.com/d-shmt/NextPlate/compare/0.11.9...0.11.10) (2026-12-27)
 
 

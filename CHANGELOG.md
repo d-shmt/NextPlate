@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.11.8](https://github.com/d-shmt/NextPlate/compare/0.11.7...0.11.8) (2026-12-27)
+
+
+### Bug Fixes
+
+* input saves on input event + drag drop uses dragged meal ([87a37be](https://github.com/d-shmt/NextPlate/commit/87a37bee42f953665b246cdccd1bb67f56aa0b36))
+
 ## [0.11.7](https://github.com/d-shmt/NextPlate/compare/0.11.6...0.11.7) (2026-12-27)
 
 

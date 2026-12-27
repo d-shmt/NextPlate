@@ -2261,7 +2261,8 @@ class NextPlatePanel extends HTMLElement {
       if (!this._dragData) return;
       const { dateStr: srcDate, slot: srcSlot, meal: srcMeal, extraIdx } = this._dragData;
       this._dragData = null;
-      this._moveOrSwapMeal(srcDate, srcSlot, srcMeal, dateStr, slot, value, extraIdx);
+      // Use the dragged meal from _dragData, not the outer 'value' variable
+      this._moveOrSwapMeal(srcDate, srcSlot, srcMeal, dateStr, slot, srcMeal, extraIdx);
     });
 
     let lastSaved = value;
@@ -2291,6 +2292,8 @@ class NextPlatePanel extends HTMLElement {
         }
       });
       input.addEventListener("blur", commit);
+      // Also save on input event for immediate saving (e.g. datalist selection)
+      input.addEventListener("input", commit);
 
       if (autoFocus) {
         requestAnimationFrame(() => {

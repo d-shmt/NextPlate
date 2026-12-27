@@ -2291,8 +2291,8 @@ class NextPlatePanel extends HTMLElement {
         }
       });
       input.addEventListener("blur", commit);
+      // Save on every input event (covers typing and datalist selection).
       input.addEventListener("input", commit);
-      // Also save on input event for immediate saving (e.g. datalist selection)
 
       if (autoFocus) {
         requestAnimationFrame(() => {

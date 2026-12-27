@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.11.10](https://github.com/d-shmt/NextPlate/compare/0.11.9...0.11.10) (2026-12-27)
+
+
+### Bug Fixes
+
+* add explicit pull_request types and permissions to workflows ([bcf624e](https://github.com/d-shmt/NextPlate/commit/bcf624e5496824d35a55044ff221bed6b2c49d95))
+
 ## [0.11.9](https://github.com/d-shmt/NextPlate/compare/0.11.8...0.11.9) (2026-12-27)
 
 

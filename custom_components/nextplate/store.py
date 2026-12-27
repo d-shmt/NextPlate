@@ -193,7 +193,18 @@ class NextPlateStore:
         """Set the list of ingredient strings for a given day and slot."""
         slot = normalize_slot(slot)
         day_data = self._data.setdefault(day_key, {})
-        cleaned = [i.strip() for i in ingredients if i.strip()]
+        # case-insensitive deduplication (Salat / salat → gleiche Zutat)
+        seen: set[str] = set()
+        cleaned: list[str] = []
+        for i in ingredients:
+            s = i.strip()
+            if not s:
+                continue
+            key = s.lower()
+            if key in seen:
+                continue
+            seen.add(key)
+            cleaned.append(s)
         if cleaned:
             day_data[f"{slot}_ingredients"] = cleaned
         else:

@@ -2070,6 +2070,8 @@ class NextPlatePanel extends HTMLElement {
         else if (e.key === "Escape") {
           editInput.value = meal;
           editInput.blur();
+        } else if (e.key === "e" || e.key === "E") {
+          e.stopPropagation();
         }
       });
       editInput.addEventListener("blur", commit);
@@ -2086,6 +2088,8 @@ class NextPlatePanel extends HTMLElement {
       this._setDragOverlayEnabled(false);
       e.dataTransfer.effectAllowed = "copyMove";
       e.dataTransfer.setData("text/plain", meal);
+      // Safari PWA fix: setDragImage helps the drag operation register in installed Web Apps
+      try { e.dataTransfer.setDragImage(chip, 0, 0); } catch (e) {}
     });
     chip.addEventListener("dragend", () => {
       chip.classList.remove("dragging");
@@ -2268,6 +2272,7 @@ class NextPlatePanel extends HTMLElement {
 
     const createInput = (initialValue, autoFocus = false) => {
       const input = document.createElement("input");
+      input.setAttribute("autocomplete", "off");
       input.type = "text";
       input.setAttribute("list", "meal-suggestions");
       input.value = initialValue;
@@ -2288,6 +2293,9 @@ class NextPlatePanel extends HTMLElement {
         } else if (e.key === "Escape") {
           input.value = lastSaved;
           input.blur();
+        } else if (e.key === "e" || e.key === "E") {
+          // Prevent Home Assistant entity search from opening
+          e.stopPropagation();
         }
       });
       input.addEventListener("blur", commit);
@@ -2349,6 +2357,8 @@ class NextPlatePanel extends HTMLElement {
         chip.classList.add("dragging");
         e.dataTransfer.effectAllowed = "move";
         e.dataTransfer.setData("text/plain", value);
+        // Safari PWA fix: setDragImage helps the drag operation register in installed Web Apps
+        try { e.dataTransfer.setDragImage(chip, 0, 0); } catch (e) {};
       });
 
       chip.addEventListener("dragend", () => {
@@ -2442,6 +2452,8 @@ class NextPlatePanel extends HTMLElement {
         exChip.classList.add("dragging");
         e.dataTransfer.effectAllowed = "move";
         e.dataTransfer.setData("text/plain", extra.meal);
+        // Safari PWA fix: setDragImage helps the drag operation register in installed Web Apps
+        try { e.dataTransfer.setDragImage(exChip, 0, 0); } catch (e) {};
       });
       exChip.addEventListener("dragend", () => {
         exChip.classList.remove("dragging");
@@ -2474,6 +2486,8 @@ class NextPlatePanel extends HTMLElement {
           else if (e.key === "Escape") {
             editInput.value = extra.meal;
             editInput.blur();
+          } else if (e.key === "e" || e.key === "E") {
+            e.stopPropagation();
           }
         });
         editInput.addEventListener("blur", commit);
@@ -2535,6 +2549,8 @@ class NextPlatePanel extends HTMLElement {
         else if (e.key === "Escape") {
           extraInput.value = "";
           extraInput.blur();
+        } else if (e.key === "e" || e.key === "E") {
+          e.stopPropagation();
         }
       });
       extraInput.addEventListener("blur", commitExtra);
@@ -2709,6 +2725,9 @@ class NextPlatePanel extends HTMLElement {
         }
         inputEl.value = "";
         renderList();
+      } else if (e.key === "e" || e.key === "E") {
+        // Prevent Home Assistant entity search from opening
+        e.stopPropagation();
       }
     });
 

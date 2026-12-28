@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.11.13](https://github.com/d-shmt/NextPlate/compare/0.11.12...0.11.13) (2026-12-28)
+
+
+### Bug Fixes
+
+* add setDragImage for Safari PWA drag compatibility ([3b6f17f](https://github.com/d-shmt/NextPlate/commit/3b6f17fc8dcb430c0c8732de010e048ddf9a9692))
+* prevent HA entity search when pressing E/e in meal inputs ([2efd64e](https://github.com/d-shmt/NextPlate/commit/2efd64e273e50a13c8319296b03c2fa15feb6c2a))
+* Safari PWA drag + E key entity search prevention ([614f9a2](https://github.com/d-shmt/NextPlate/commit/614f9a2dbacc93b0cf0dd60c4084616a040ade3a))
+
 ## [0.11.12](https://github.com/d-shmt/NextPlate/compare/0.11.11...0.11.12) (2026-12-28)
 
 

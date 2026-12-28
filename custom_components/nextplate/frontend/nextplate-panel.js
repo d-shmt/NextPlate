@@ -2406,8 +2406,12 @@ class NextPlatePanel extends HTMLElement {
         }
       });
       input.addEventListener("blur", commit);
-      // Save on every input event (covers typing and datalist selection).
-      input.addEventListener("input", commit);
+      // Do NOT commit on every "input" event: that saved each keystroke
+      // ("P", "Pa", "Pas", …) and re-rendered the grid while typing.
+      // "change" fires when a suggestion is picked from the datalist (and
+      // when the field loses focus with a changed value), so a picked meal
+      // is still saved immediately.
+      input.addEventListener("change", commit);
 
       if (autoFocus) {
         requestAnimationFrame(() => {

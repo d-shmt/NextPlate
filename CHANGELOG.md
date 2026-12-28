@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.11.16](https://github.com/d-shmt/NextPlate/compare/0.11.15...0.11.16) (2026-12-28)
+
+
+### Bug Fixes
+
+* disable text selection in the panel (keep it inside inputs) ([#40](https://github.com/d-shmt/NextPlate/issues/40)) ([5652ccf](https://github.com/d-shmt/NextPlate/commit/5652ccfb96f2af732ea6f0c94572409d8a237fe3))
+
 ## [0.11.15](https://github.com/d-shmt/NextPlate/compare/0.11.14...0.11.15) (2026-12-28)
 
 

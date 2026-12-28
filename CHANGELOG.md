@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.11.18](https://github.com/d-shmt/NextPlate/compare/0.11.17...0.11.18) (2026-12-28)
+
+
+### Bug Fixes
+
+* center ingredients popup, persist ingredients immediately, new icons ([#44](https://github.com/d-shmt/NextPlate/issues/44)) ([84f1f30](https://github.com/d-shmt/NextPlate/commit/84f1f30f55e6cb63b8f846c3780a31618c09a4a2))
+
 ## [0.11.17](https://github.com/d-shmt/NextPlate/compare/0.11.16...0.11.17) (2026-12-28)
 
 

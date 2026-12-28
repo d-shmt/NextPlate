@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.11.12](https://github.com/d-shmt/NextPlate/compare/0.11.11...0.11.12) (2026-12-28)
+
+
+### Bug Fixes
+
+* clarify input event listener comment ([ded693b](https://github.com/d-shmt/NextPlate/commit/ded693b0cf3bc9f97c0147582bc14e640963c3d7))
+* clarify input event listener comment ([6caeae8](https://github.com/d-shmt/NextPlate/commit/6caeae8459481ecc6bfde7cfb00faab2d49e61c3))
+
 ## [0.11.11](https://github.com/d-shmt/NextPlate/compare/0.11.10...0.11.11) (2026-12-27)
 
 

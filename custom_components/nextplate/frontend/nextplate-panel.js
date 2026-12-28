@@ -1125,6 +1125,17 @@ class NextPlatePanel extends HTMLElement {
           --np-accent-soft: rgba(234, 197, 216, 0.16);
           --np-accent-ring: rgba(234, 197, 216, 0.35);
           --np-bar-fill: linear-gradient(90deg, #880d1e, #a8f9ff);
+          /* No accidental text selection/callout: pressing a chip or label
+             should never mark text (especially on touch devices). Inputs
+             re-enable selection below so editing still works. */
+          user-select: none;
+          -webkit-user-select: none;
+          -webkit-touch-callout: none;
+        }
+        input,
+        textarea {
+          user-select: text;
+          -webkit-user-select: text;
         }
         :host([light]) {
           background: var(--primary-background-color, #f4f6f8);

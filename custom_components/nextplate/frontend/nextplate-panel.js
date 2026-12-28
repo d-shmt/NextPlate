@@ -1814,12 +1814,9 @@ class NextPlatePanel extends HTMLElement {
           color: var(--np-accent);
           border-color: var(--np-accent);
         }
-      .ingredients-drawer {position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; z-index: 100; display: none}
-.ingredients-drawer-backdrop {position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(0, 0, 0, 0.4); z-index: 101}
-.ingredients-drawer-backdrop.open {display: block}
-.ingredients-drawer-content {position: fixed; top: 20px; right: 20px; width: 320px; max-width: 90vw; background: var(--card-background-color, #1c1c1c); border: 1px solid var(--divider-color, rgba(255, 255, 255, 0.15)); border-radius: 12px; padding: 24px; box-shadow: -8px 0 24px rgba(0, 0, 0, 0.4); z-index: 102; color: var(--primary-text-color, #fff)}
-:host([light]) .ingredients-drawer-content {background: var(--card-background-color, #ffffff); border: 1px solid var(--divider-color, rgba(0, 0, 0, 0.14)); box-shadow: -8px 0 24px rgba(0, 0, 0, 0.15); color: var(--primary-text-color, #212121)}
-.ingredients-drawer-content.open {display: block}
+.ingredients-drawer-backdrop {position: fixed; inset: 0; background: rgba(0, 0, 0, 0.45); z-index: 101}
+.ingredients-drawer-content {position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 360px; max-width: 92vw; max-height: 80vh; overflow-y: auto; box-sizing: border-box; background: var(--card-background-color, #1c1c1c); border: 1px solid var(--divider-color, rgba(255, 255, 255, 0.15)); border-radius: 12px; padding: 24px; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45); z-index: 102; color: var(--primary-text-color, #fff)}
+:host([light]) .ingredients-drawer-content {background: var(--card-background-color, #ffffff); border: 1px solid var(--divider-color, rgba(0, 0, 0, 0.14)); box-shadow: 0 12px 32px rgba(0, 0, 0, 0.18); color: var(--primary-text-color, #212121)}
 .ingredients-drawer-header {display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; padding-bottom: 16px; border-bottom: 1px solid var(--divider-color, rgba(255, 255, 255, 0.2))}
 :host([light]) .ingredients-drawer-header {border-bottom: 1px solid var(--divider-color, rgba(0, 0, 0, 0.14))}
 .ingredients-drawer-header h2 {margin: 0; font-size: 18px; font-weight: 500}
@@ -2498,7 +2495,7 @@ class NextPlatePanel extends HTMLElement {
     ingredientsBtn.className = "clear-btn";
     ingredientsBtn.title = this._t("ingredients");
     ingredientsBtn.setAttribute("aria-label", this._t("ingredients"));
-    ingredientsBtn.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5.5,21C4.72,21 4.04,20.55 3.71,19.9V19.9L1.1,10.44L1,10A1,1 0 0,1 2,9H6.58L11.18,2.43C11.36,2.17 11.66,2 12,2C12.34,2 12.65,2.17 12.83,2.44L17.42,9H22A1,1 0 0,1 23,10L22.96,10.29L20.29,19.9C19.96,20.55 19.28,21 18.5,21H5.5M12,4.74L9,9H15L12,4.74M12,13A2,2 0 0,0 10,15A2,2 0 0,0 12,17A2,2 0 0,0 14,15A2,2 0 0,0 12,13Z"/></svg>';
+    ingredientsBtn.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16,10L15.8,11H13.5A0.5,0.5 0 0,0 13,11.5A0.5,0.5 0 0,0 13.5,12H15.6L14.6,17H12.5A0.5,0.5 0 0,0 12,17.5A0.5,0.5 0 0,0 12.5,18H14.4L14,20A2,2 0 0,1 12,22A2,2 0 0,1 10,20L9,15H10.5A0.5,0.5 0 0,0 11,14.5A0.5,0.5 0 0,0 10.5,14H8.8L8,10C8,8.8 8.93,7.77 10.29,7.29L8.9,5.28C8.59,4.82 8.7,4.2 9.16,3.89C9.61,3.57 10.23,3.69 10.55,4.14L11,4.8V3A1,1 0 0,1 12,2A1,1 0 0,1 13,3V5.28L14.5,3.54C14.83,3.12 15.47,3.07 15.89,3.43C16.31,3.78 16.36,4.41 16,4.84L13.87,7.35C15.14,7.85 16,8.85 16,10Z"/></svg>';
     ingredientsBtn.addEventListener("mousedown", (e) => e.preventDefault());
     ingredientsBtn.addEventListener("click", (e) => {
       e.stopPropagation();
@@ -2760,10 +2757,10 @@ class NextPlatePanel extends HTMLElement {
       </div>
       <div class="ingredients-list" id="ingredients-list"></div>
       <div class="ingredients-input-row">
-        <input type="text" id="ingredients-new" placeholder="${this._t("addIngredient")}" />
+        <input type="text" id="ingredients-new" autocomplete="off" placeholder="${this._t("addIngredient")}" />
         <button class="icon-btn" id="ingredients-confirm" title="${this._t("confirm")}">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-            <path d="M19 13h-6v6h-2v-6H5v6H3v-6h6L5 3h6v6h2v6h6v-6z"/>
+            <path d="M21,7L9,19L3.5,13.5L4.91,12.09L9,16.17L19.59,5.59L21,7Z"/>
           </svg>
         </button>
       </div>
@@ -2774,44 +2771,64 @@ class NextPlatePanel extends HTMLElement {
     const confirmBtn = content.querySelector("#ingredients-confirm");
     const closeBtn = content.querySelector("#ingredients-close");
 
+    // Persist right away on every change (panel-wide behaviour): closing the
+    // popup never discards ingredients that were already added.
+    const persist = () =>
+      this._setSlotIngredients(dateStr, slot, ingredients.slice());
+
+    // Take over whatever is typed in the field (used by Enter, the confirm
+    // button and by closing, so a typed-but-not-confirmed ingredient is kept).
+    const addTyped = () => {
+      const val = inputEl.value.trim();
+      if (!val) return false;
+      inputEl.value = "";
+      if (ingredients.some((x) => this._fuzzyMatch(val, x))) return false;
+      ingredients.push(val);
+      renderList();
+      return true;
+    };
+
     // Render the ingredient list; the input row is always the last bullet
     const renderList = () => {
       listEl.innerHTML = "";
       ingredients.forEach((ing, idx) => {
         const li = document.createElement("li");
-        li.textContent = ing;
+        const label = document.createElement("span");
+        label.textContent = ing;
+        li.appendChild(label);
         const removeBtn = document.createElement("button");
         removeBtn.className = "clear-btn";
+        removeBtn.title = this._t("delete");
         removeBtn.textContent = "×";
         removeBtn.addEventListener("click", () => {
           ingredients.splice(idx, 1);
           renderList();
+          persist();
         });
         li.appendChild(removeBtn);
         listEl.appendChild(li);
       });
       const inputLi = document.createElement("li");
+      inputLi.className = "ingredients-input-li";
       inputLi.appendChild(inputEl);
       listEl.appendChild(inputLi);
     };
 
-    // Confirm: write all current ingredients to the todo list
+    // Confirm: keep the list, write it to the todo list, then close.
     confirmBtn.addEventListener("click", async () => {
-      await this._writeToTodoList(ingredients.slice());
-      await this._setSlotIngredients(dateStr, slot, ingredients.slice());
-      backdrop.remove();
-      content.remove();
+      addTyped();
+      await persist();
+      // The todo list is optional: a failure there must never block saving.
+      Promise.resolve(this._writeToTodoList(ingredients.slice())).catch((err) =>
+        console.error("NextPlate: todo sync failed", err)
+      );
+      closeDrawer();
     });
 
     // Input: pressing Enter adds the typed ingredient (if new)
     inputEl.addEventListener("keydown", (e) => {
       if (e.key === "Enter") {
-        const val = inputEl.value.trim();
-        if (val && !ingredients.some((x) => this._fuzzyMatch(val, x))) {
-          ingredients.push(val);
-        }
-        inputEl.value = "";
-        renderList();
+        if (addTyped()) persist();
       } else if (e.key === "e" || e.key === "E") {
         // Prevent Home Assistant entity search from opening
         e.stopPropagation();
@@ -2819,6 +2836,7 @@ class NextPlatePanel extends HTMLElement {
     });
 
     const closeDrawer = () => {
+      if (addTyped()) persist();
       backdrop.remove();
       content.remove();
       this._ingredientsOpen = false;

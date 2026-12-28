@@ -2088,6 +2088,8 @@ class NextPlatePanel extends HTMLElement {
       this._setDragOverlayEnabled(false);
       e.dataTransfer.effectAllowed = "copyMove";
       e.dataTransfer.setData("text/plain", meal);
+      // Safari PWA fix: setDragImage helps the drag operation register in installed Web Apps
+      try { e.dataTransfer.setDragImage(chip, 0, 0); } catch (e) {}
     });
     chip.addEventListener("dragend", () => {
       chip.classList.remove("dragging");
@@ -2355,6 +2357,8 @@ class NextPlatePanel extends HTMLElement {
         chip.classList.add("dragging");
         e.dataTransfer.effectAllowed = "move";
         e.dataTransfer.setData("text/plain", value);
+        // Safari PWA fix: setDragImage helps the drag operation register in installed Web Apps
+        try { e.dataTransfer.setDragImage(chip, 0, 0); } catch (e) {};
       });
 
       chip.addEventListener("dragend", () => {
@@ -2448,6 +2452,8 @@ class NextPlatePanel extends HTMLElement {
         exChip.classList.add("dragging");
         e.dataTransfer.effectAllowed = "move";
         e.dataTransfer.setData("text/plain", extra.meal);
+        // Safari PWA fix: setDragImage helps the drag operation register in installed Web Apps
+        try { e.dataTransfer.setDragImage(exChip, 0, 0); } catch (e) {};
       });
       exChip.addEventListener("dragend", () => {
         exChip.classList.remove("dragging");

@@ -360,6 +360,8 @@ class NextPlatePanel extends HTMLElement {
     this._meals = {};
     this._startDate = this._addDays(this._getToday(), -1);
     this._dragData = null;
+    this._dragPointer = null;
+    this._suppressClickUntil = 0;
     this._historyOpen = false;
     this._statsOpen = false;
     this._selectedPerson = "";
@@ -409,6 +411,104 @@ class NextPlatePanel extends HTMLElement {
       const el = this.shadowRoot.getElementById(id);
       if (el) el.style.pointerEvents = enabled ? "" : "none";
     }
+  }
+
+  // --- Pointer-based drag & drop ---------------------------------------
+  // Native HTML5 drag & drop is unreliable on touch devices (iOS app,
+  // Safari PWA): pressing a draggable <div> tends to start text selection
+  // instead of a drag. Dragging with Pointer Events works with both a mouse
+  // and touch, so the same gesture is used everywhere.
+
+  _slotAtPoint(x, y) {
+    const slots = this.shadowRoot?.querySelectorAll(".slot");
+    if (!slots) return null;
+    for (const el of slots) {
+      const r = el.getBoundingClientRect();
+      if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) return el;
+    }
+    return null;
+  }
+
+  _beginDrag(e, dragData, sourceEl) {
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    if (this._dragPointer) return;
+    const pointerId = e.pointerId;
+    const startX = e.clientX;
+    const startY = e.clientY;
+    const root = this.shadowRoot;
+    const state = { active: false, ghost: null, hovered: null, done: false };
+    this._dragPointer = state;
+
+    const onMove = (ev) => {
+      if (ev.pointerId !== pointerId) return;
+      if (!state.active) {
+        if (Math.hypot(ev.clientX - startX, ev.clientY - startY) < 6) return;
+        state.active = true;
+        this._dragData = dragData;
+        sourceEl.classList.add("dragging");
+        this._setDragOverlayEnabled(false);
+        const ghost = document.createElement("div");
+        ghost.className = "np-drag-ghost";
+        ghost.textContent = dragData.meal;
+        root.appendChild(ghost);
+        state.ghost = ghost;
+      }
+      if (ev.cancelable) ev.preventDefault();
+      state.ghost.style.left = `${ev.clientX}px`;
+      state.ghost.style.top = `${ev.clientY}px`;
+      const slotEl = this._slotAtPoint(ev.clientX, ev.clientY);
+      if (slotEl !== state.hovered) {
+        if (state.hovered) state.hovered.classList.remove("drag-over");
+        state.hovered = slotEl;
+        if (slotEl) slotEl.classList.add("drag-over");
+      }
+    };
+
+    const finish = (ev, cancelled) => {
+      if (state.done) return;
+      if (ev && ev.pointerId !== pointerId) return;
+      state.done = true;
+      window.removeEventListener("pointermove", onMove, true);
+      window.removeEventListener("pointerup", onUp, true);
+      window.removeEventListener("pointercancel", onUp, true);
+      window.removeEventListener("keydown", onKey, true);
+      this._dragPointer = null;
+      sourceEl.classList.remove("dragging");
+      if (state.ghost) state.ghost.remove();
+      root.querySelectorAll(".slot.drag-over").forEach((el) => el.classList.remove("drag-over"));
+      this._setDragOverlayEnabled(true);
+      this._dragData = null;
+      const { active, hovered } = state;
+      state.hovered = null;
+      // A completed drag must not also fire a click (which opens the editor).
+      if (active) this._suppressClickUntil = Date.now() + 400;
+      if (cancelled || !active || !hovered) return;
+      const target = hovered.__npTarget;
+      if (!target) return;
+      this._moveOrSwapMeal(
+        dragData.dateStr,
+        dragData.slot,
+        dragData.meal,
+        target.dateStr,
+        target.slot,
+        target.value,
+        dragData.extraIdx
+      );
+    };
+
+    const onUp = (ev) => finish(ev, false);
+    const onKey = (ev) => {
+      if (ev.key === "Escape") finish(null, true);
+    };
+
+    window.addEventListener("pointermove", onMove, true);
+    window.addEventListener("pointerup", onUp, true);
+    window.addEventListener("pointercancel", onUp, true);
+    window.addEventListener("keydown", onKey, true);
+  }
+
+  _isClickSuppressed() {
+    return Date.now() < this._suppressClickUntil;
   }
 
   _updateTheme() {
@@ -1293,8 +1393,38 @@ class NextPlatePanel extends HTMLElement {
           color: var(--primary-text-color, #fff);
           font-size: 13px;
           cursor: grab;
+          /* Custom pointer-based drag: stop the browser from panning/scrolling,
+             selecting text or showing the touch callout while dragging. Needed
+             for iOS/WebKit where native HTML5 drag&drop on <div> is unreliable. */
           user-select: none;
+          -webkit-user-select: none;
+          -webkit-touch-callout: none;
+          touch-action: none;
           transition: opacity 0.15s ease, border-color 0.15s ease;
+        }
+        /* Floating label that follows the pointer while dragging. */
+        .np-drag-ghost {
+          position: fixed;
+          z-index: 10000;
+          max-width: 240px;
+          padding: 6px 10px;
+          border-radius: 8px;
+          border: 1px solid var(--np-accent);
+          background: var(--card-background-color, #1c1c1c);
+          color: var(--primary-text-color, #fff);
+          font-size: 13px;
+          font-family: inherit;
+          pointer-events: none;
+          transform: translate(-50%, -50%);
+          box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+          opacity: 0.95;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
+        :host([light]) .np-drag-ghost {
+          background: var(--card-background-color, #fff);
+          color: var(--primary-text-color, #212121);
         }
         :host([light]) .meal-chip {
           border: 1px solid var(--divider-color, rgba(0, 0, 0, 0.16));
@@ -2049,8 +2179,11 @@ class NextPlatePanel extends HTMLElement {
 
     const chip = document.createElement("div");
     chip.className = "meal-chip";
-    chip.draggable = true;
     chip.title = this._t("dragToSlot");
+    // Pointer-based drag (works on mouse and touch); see _beginDrag().
+    chip.addEventListener("pointerdown", (e) => {
+      this._beginDrag(e, { dateStr: null, slot: null, meal }, chip);
+    });
 
     const handle = document.createElement("span");
     handle.className = "drag-handle";
@@ -2061,6 +2194,7 @@ class NextPlatePanel extends HTMLElement {
     textEl.textContent = meal;
 
     textEl.addEventListener("click", () => {
+      if (this._isClickSuppressed()) return;
       const editInput = document.createElement("input");
       editInput.type = "text";
       editInput.value = meal;
@@ -2079,24 +2213,6 @@ class NextPlatePanel extends HTMLElement {
       requestAnimationFrame(() => {
         editInput.focus();
         editInput.select();
-      });
-    });
-
-    chip.addEventListener("dragstart", (e) => {
-      this._dragData = { dateStr: null, slot: null, meal };
-      chip.classList.add("dragging");
-      this._setDragOverlayEnabled(false);
-      e.dataTransfer.effectAllowed = "copyMove";
-      e.dataTransfer.setData("text/plain", meal);
-      // Safari PWA fix: setDragImage helps the drag operation register in installed Web Apps
-      try { e.dataTransfer.setDragImage(chip, 0, 0); } catch (e) {}
-    });
-    chip.addEventListener("dragend", () => {
-      chip.classList.remove("dragging");
-      this._dragData = null;
-      this._setDragOverlayEnabled(true);
-      this.shadowRoot.querySelectorAll(".slot.drag-over").forEach((el) => {
-        el.classList.remove("drag-over");
       });
     });
 
@@ -2245,28 +2361,8 @@ class NextPlatePanel extends HTMLElement {
     const row = document.createElement("div");
     row.className = "input-row";
 
-    wrapper.addEventListener("dragover", (e) => {
-      if (!this._dragData) return;
-      if (this._dragData.dateStr === dateStr && this._dragData.slot === slot) return;
-      e.preventDefault();
-      e.dataTransfer.dropEffect = "move";
-      wrapper.classList.add("drag-over");
-    });
-
-    wrapper.addEventListener("dragleave", (e) => {
-      if (!wrapper.contains(e.relatedTarget)) {
-        wrapper.classList.remove("drag-over");
-      }
-    });
-
-    wrapper.addEventListener("drop", (e) => {
-      e.preventDefault();
-      wrapper.classList.remove("drag-over");
-      if (!this._dragData) return;
-      const { dateStr: srcDate, slot: srcSlot, meal: srcMeal, extraIdx } = this._dragData;
-      this._dragData = null;
-      this._moveOrSwapMeal(srcDate, srcSlot, srcMeal, dateStr, slot, value, extraIdx);
-    });
+    // Drop target metadata for the pointer-based drag (see _beginDrag).
+    wrapper.__npTarget = { dateStr, slot, value };
 
     let lastSaved = value;
 
@@ -2341,8 +2437,11 @@ class NextPlatePanel extends HTMLElement {
     if (value.trim()) {
       const chip = document.createElement("div");
       chip.className = "meal-chip";
-      chip.draggable = true;
       chip.title = this._t("dragOrEdit");
+      // Pointer-based drag (works on mouse and touch); see _beginDrag().
+      chip.addEventListener("pointerdown", (e) => {
+        this._beginDrag(e, { dateStr, slot, meal: value }, chip);
+      });
 
       const handle = document.createElement("span");
       handle.className = "drag-handle";
@@ -2352,22 +2451,8 @@ class NextPlatePanel extends HTMLElement {
       textEl.className = "meal-text";
       textEl.textContent = value;
 
-      chip.addEventListener("dragstart", (e) => {
-        this._dragData = { dateStr, slot, meal: value };
-        chip.classList.add("dragging");
-        e.dataTransfer.effectAllowed = "move";
-        e.dataTransfer.setData("text/plain", value);;
-      });
-
-      chip.addEventListener("dragend", () => {
-        chip.classList.remove("dragging");
-        this._dragData = null;
-        this.shadowRoot.querySelectorAll(".slot.drag-over").forEach((el) => {
-          el.classList.remove("drag-over");
-        });
-      });
-
       textEl.addEventListener("click", () => {
+        if (this._isClickSuppressed()) return;
         const editInput = createInput(value, true);
         row.replaceChild(editInput, chip);
       });
@@ -2437,31 +2522,22 @@ class NextPlatePanel extends HTMLElement {
 
       const exChip = document.createElement("div");
       exChip.className = "meal-chip";
-      exChip.draggable = true;
       exChip.title = this._t("dragOrEdit");
+      // Pointer-based drag (works on mouse and touch); see _beginDrag().
+      exChip.addEventListener("pointerdown", (e) => {
+        this._beginDrag(e, { dateStr, slot, meal: extra.meal, extraIdx: idx }, exChip);
+      });
 
       const exHandle = document.createElement("span");
       exHandle.className = "drag-handle";
       exHandle.textContent = "⋮⋮";
       exChip.appendChild(exHandle);
 
-      exChip.addEventListener("dragstart", (e) => {
-        this._dragData = { dateStr, slot, meal: extra.meal, extraIdx: idx };
-        exChip.classList.add("dragging");
-        e.dataTransfer.effectAllowed = "move";
-        e.dataTransfer.setData("text/plain", extra.meal);;
-      });
-      exChip.addEventListener("dragend", () => {
-        exChip.classList.remove("dragging");
-        this._dragData = null;
-        this.shadowRoot.querySelectorAll(".slot.drag-over").forEach((el) => {
-          el.classList.remove("drag-over");
-        });
-      });
       const exText = document.createElement("span");
       exText.className = "meal-text";
       exText.textContent = extra.meal;
       exText.addEventListener("click", () => {
+        if (this._isClickSuppressed()) return;
         const editInput = document.createElement("input");
         editInput.type = "text";
         editInput.setAttribute("list", "meal-suggestions");

@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.11.17](https://github.com/d-shmt/NextPlate/compare/0.11.16...0.11.17) (2026-12-28)
+
+
+### Bug Fixes
+
+* do not save a meal on every keystroke ([#42](https://github.com/d-shmt/NextPlate/issues/42)) ([a0a077a](https://github.com/d-shmt/NextPlate/commit/a0a077a99e04f90127d4a2d64284e073462456e5))
+
 ## [0.11.16](https://github.com/d-shmt/NextPlate/compare/0.11.15...0.11.16) (2026-12-28)
 
 

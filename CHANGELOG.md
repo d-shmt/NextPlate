@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.11.14](https://github.com/d-shmt/NextPlate/compare/0.11.13...0.11.14) (2026-12-28)
+
+
+### Bug Fixes
+
+* revert drag & drop to 0.1.1 baseline (remove setDragImage, restore 0.1.1 behavior) ([f4f6df1](https://github.com/d-shmt/NextPlate/commit/f4f6df1aa20bbd172bf56bab9911f49cb1749814))
+* revert drag & drop to 0.1.1 baseline (remove setDragImage) ([e75b88f](https://github.com/d-shmt/NextPlate/commit/e75b88feaa9f0866e3a0e9aa14a0bec90b6ca463))
+
 ## [0.11.13](https://github.com/d-shmt/NextPlate/compare/0.11.12...0.11.13) (2026-12-28)
 
 

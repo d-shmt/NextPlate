@@ -2070,6 +2070,8 @@ class NextPlatePanel extends HTMLElement {
         else if (e.key === "Escape") {
           editInput.value = meal;
           editInput.blur();
+        } else if (e.key === "e" || e.key === "E") {
+          e.stopPropagation();
         }
       });
       editInput.addEventListener("blur", commit);
@@ -2268,6 +2270,7 @@ class NextPlatePanel extends HTMLElement {
 
     const createInput = (initialValue, autoFocus = false) => {
       const input = document.createElement("input");
+      input.setAttribute("autocomplete", "off");
       input.type = "text";
       input.setAttribute("list", "meal-suggestions");
       input.value = initialValue;
@@ -2288,6 +2291,9 @@ class NextPlatePanel extends HTMLElement {
         } else if (e.key === "Escape") {
           input.value = lastSaved;
           input.blur();
+        } else if (e.key === "e" || e.key === "E") {
+          // Prevent Home Assistant entity search from opening
+          e.stopPropagation();
         }
       });
       input.addEventListener("blur", commit);
@@ -2474,6 +2480,8 @@ class NextPlatePanel extends HTMLElement {
           else if (e.key === "Escape") {
             editInput.value = extra.meal;
             editInput.blur();
+          } else if (e.key === "e" || e.key === "E") {
+            e.stopPropagation();
           }
         });
         editInput.addEventListener("blur", commit);
@@ -2535,6 +2543,8 @@ class NextPlatePanel extends HTMLElement {
         else if (e.key === "Escape") {
           extraInput.value = "";
           extraInput.blur();
+        } else if (e.key === "e" || e.key === "E") {
+          e.stopPropagation();
         }
       });
       extraInput.addEventListener("blur", commitExtra);
@@ -2709,6 +2719,9 @@ class NextPlatePanel extends HTMLElement {
         }
         inputEl.value = "";
         renderList();
+      } else if (e.key === "e" || e.key === "E") {
+        // Prevent Home Assistant entity search from opening
+        e.stopPropagation();
       }
     });
 

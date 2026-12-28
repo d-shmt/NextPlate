@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.11.15](https://github.com/d-shmt/NextPlate/compare/0.11.14...0.11.15) (2026-12-28)
+
+
+### Bug Fixes
+
+* replace native HTML5 drag&drop with pointer-based drag ([#38](https://github.com/d-shmt/NextPlate/issues/38)) ([d7db9c4](https://github.com/d-shmt/NextPlate/commit/d7db9c47b77e8ef34c9e38adad7ad197d22e1d58))
+
 ## [0.11.14](https://github.com/d-shmt/NextPlate/compare/0.11.13...0.11.14) (2026-12-28)
 
 

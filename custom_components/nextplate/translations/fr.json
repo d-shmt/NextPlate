@@ -10,6 +10,17 @@
       "already_configured": "NextPlate est déjà configuré."
     }
   },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Options NextPlate",
+        "description": "Choisissez la liste de tâches dans laquelle les ingrédients sont ajoutés lorsque vous confirmez les ingrédients d'un repas. Laissez vide pour désactiver l'écriture dans une liste de tâches.",
+        "data": {
+          "todo_list": "Liste de tâches"
+        }
+      }
+    }
+  },
   "services": {
     "set_meal": {
       "name": "Planifier un repas",

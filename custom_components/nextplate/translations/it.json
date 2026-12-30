@@ -10,6 +10,17 @@
       "already_configured": "NextPlate è già configurato."
     }
   },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Opzioni NextPlate",
+        "description": "Scegli la lista di cose da fare in cui vengono aggiunti gli ingredienti quando confermi gli ingredienti di un pasto. Lascia vuoto per disattivare la scrittura nella lista di cose da fare.",
+        "data": {
+          "todo_list": "Lista di cose da fare"
+        }
+      }
+    }
+  },
   "services": {
     "set_meal": {
       "name": "Pianifica pasto",

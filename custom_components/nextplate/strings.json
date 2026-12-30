@@ -10,6 +10,17 @@
       "already_configured": "NextPlate is already configured."
     }
   },
+  "options": {
+    "step": {
+      "init": {
+        "title": "NextPlate options",
+        "description": "Choose the to-do list that ingredients are written to when you confirm a meal's ingredients. Leave empty to disable writing to a to-do list.",
+        "data": {
+          "todo_list": "To-do list"
+        }
+      }
+    }
+  },
   "services": {
     "set_meal": {
       "name": "Plan meal",

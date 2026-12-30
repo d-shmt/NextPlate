@@ -56,7 +56,9 @@ const I18N = {
     neverPlanned: "Not in current plan",
     "ingredients": "Ingredients",
     "addIngredient": "Add ingredient…",
-    "confirm": "Confirm"
+    "confirm": "Confirm",
+    "writeToTodo": "Write to to-do list",
+    "todoNoList": "No to-do list selected in the NextPlate options"
   },
   de: {
     "prevWeek": "Vorherige Woche",
@@ -129,7 +131,9 @@ const I18N = {
     "neverPlanned": "Nicht im aktuellen Plan",
     "ingredients": "Zutaten",
     "addIngredient": "Zutat hinzufügen…",
-    "confirm": "Bestätigen"
+    "confirm": "Bestätigen",
+    "writeToTodo": "Auf die To-do-Liste schreiben",
+    "todoNoList": "Keine To-do-Liste in den NextPlate-Optionen ausgewählt"
   },
   it: {
     "prevWeek": "Settimana precedente",
@@ -202,7 +206,9 @@ const I18N = {
     "neverPlanned": "Non nel piano attuale",
     "ingredients": "Ingredienti",
     "addIngredient": "Aggiungi ingrediente…",
-    "confirm": "Conferma"
+    "confirm": "Conferma",
+    "writeToTodo": "Scrivi nella lista di cose da fare",
+    "todoNoList": "Nessuna lista di cose da fare selezionata nelle opzioni di NextPlate"
   },
   fr: {
     "prevWeek": "Semaine précédente",
@@ -275,7 +281,9 @@ const I18N = {
     "neverPlanned": "Pas dans le plan actuel",
     "ingredients": "Ingrédients",
     "addIngredient": "Ajouter un ingrédient…",
-    "confirm": "Confirmer"
+    "confirm": "Confirmer",
+    "writeToTodo": "Ajouter à la liste de tâches",
+    "todoNoList": "Aucune liste de tâches sélectionnée dans les options de NextPlate"
   },
   es: {
     "prevWeek": "Semana anterior",
@@ -348,7 +356,9 @@ const I18N = {
     "neverPlanned": "No está en el plan actual",
     "ingredients": "Ingredientes",
     "addIngredient": "Añadir ingrediente…",
-    "confirm": "Confirmar"
+    "confirm": "Confirmar",
+    "writeToTodo": "Añadir a la lista de tareas",
+    "todoNoList": "No se ha seleccionado ninguna lista de tareas en las opciones de NextPlate"
   },
 };
 
@@ -371,6 +381,7 @@ class NextPlatePanel extends HTMLElement {
     this._stashPushTimer = null;
     this._rendered = false;
     this._ingredientsOpen = false;
+    this._todoList = null;
   }
 
   set hass(hass) {
@@ -379,6 +390,7 @@ class NextPlatePanel extends HTMLElement {
     if (firstSet) {
       this._renderShell();
       this._loadMeals();
+      this._loadSettings();
       this._subscribeUpdates();
     }
     this._updateTheme();
@@ -534,7 +546,10 @@ class NextPlatePanel extends HTMLElement {
     if (!this._hass?.connection || this._unsubEvents) return;
     try {
       this._unsubEvents = await this._hass.connection.subscribeEvents(
-        () => this._loadMeals(),
+        () => {
+          this._loadMeals();
+          this._loadSettings();
+        },
         "nextplate_updated"
       );
     } catch (err) {
@@ -608,6 +623,16 @@ class NextPlatePanel extends HTMLElement {
       }
     } catch (err) {
       console.error("NextPlate: failed to load meals", err);
+    }
+  }
+
+  async _loadSettings() {
+    if (!this._hass) return;
+    try {
+      const res = await this._hass.callWS({ type: "nextplate/get_settings" });
+      this._todoList = res?.todo_list || null;
+    } catch (err) {
+      console.error("NextPlate: failed to load settings", err);
     }
   }
 
@@ -1821,15 +1846,25 @@ class NextPlatePanel extends HTMLElement {
 :host([light]) .ingredients-drawer-header {border-bottom: 1px solid var(--divider-color, rgba(0, 0, 0, 0.14))}
 .ingredients-drawer-header h2 {margin: 0; font-size: 18px; font-weight: 500}
 .ingredients-list {margin-bottom: 16px}
-.ingredients-list li {display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--divider-color, rgba(255, 255, 255, 0.2)); font-size: 13px}
+.ingredients-hint {font-size: 12px; color: var(--secondary-text-color, #888); margin-bottom: 12px}
+:host([light]) .ingredients-hint {color: var(--secondary-text-color, #666)}
+.ingredients-list li {display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--divider-color, rgba(255, 255, 255, 0.2)); font-size: 13px}
 :host([light]) .ingredients-list li {border-bottom: 1px solid var(--divider-color, rgba(0, 0, 0, 0.14))}
+.ingredients-list .ingredient-label {flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; cursor: pointer}
+.ingredients-list .ingredient-label input[type="checkbox"] {flex-shrink: 0; width: 16px; height: 16px; margin: 0; cursor: pointer; accent-color: var(--np-accent)}
+.ingredients-list .ingredient-text {flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis}
+.ingredients-list li.excluded .ingredient-text {color: var(--secondary-text-color, #888)}
+.ingredients-list li.ingredients-input-li {border-bottom: none; padding-bottom: 0}
 .ingredients-list .clear-btn {background: transparent; border: none; color: var(--secondary-text-color, #aaa); cursor: pointer; font-size: 12px; padding: 2px 6px; border-radius: 4px}
 :host([light]) .ingredients-list .clear-btn {color: var(--secondary-text-color, #666)}
 .ingredients-list .clear-btn:hover {color: var(--error-color, #f44336)}
 .ingredients-input-row {display: flex; gap: 8px; align-items: center}
-.ingredients-input-row input {flex: 1; min-width: 0; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--divider-color, rgba(255, 255, 255, 0.2)); background: var(--secondary-background-color, rgba(255, 255, 255, 0.06)); color: var(--primary-text-color, #fff); font-size: 13px; outline: none}
-:host([light]) .ingredients-input-row input {border: 1px solid var(--divider-color, rgba(0, 0, 0, 0.18)); background: var(--secondary-background-color, rgba(0, 0, 0, 0.03)); color: var(--primary-text-color, #212121)}
-.ingredients-input-row input:focus {border-color: var(--np-accent); box-shadow: 0 0 0 2px var(--np-accent-ring)}
+.ingredients-input-row input,
+.ingredients-list .ingredients-input-li input {flex: 1; min-width: 0; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--divider-color, rgba(255, 255, 255, 0.2)); background: var(--secondary-background-color, rgba(255, 255, 255, 0.06)); color: var(--primary-text-color, #fff); font-size: 13px; outline: none}
+:host([light]) .ingredients-input-row input,
+:host([light]) .ingredients-list .ingredients-input-li input {border: 1px solid var(--divider-color, rgba(0, 0, 0, 0.18)); background: var(--secondary-background-color, rgba(0, 0, 0, 0.03)); color: var(--primary-text-color, #212121)}
+.ingredients-input-row input:focus,
+.ingredients-list .ingredients-input-li input:focus {border-color: var(--np-accent); box-shadow: 0 0 0 2px var(--np-accent-ring)}
 .ingredients-input-row .icon-btn {padding: 8px 10px}</style>
       <div class="toolbar">
         <div class="title-group">
@@ -2065,9 +2100,9 @@ class NextPlatePanel extends HTMLElement {
             .map(
               ([label, val, sub]) => `
           <div class="bar-row">
-            <span class="bar-label" title="${label}">${label}</span>
+            <span class="bar-label" title="${this._escapeHtml(label)}">${this._escapeHtml(label)}</span>
             <div class="bar-track"><div class="bar-fill" style="width:${Math.round((val / maxVal) * 100)}%"></div></div>
-            <span class="bar-val">${sub || val}</span>
+            <span class="bar-val">${this._escapeHtml(sub || val)}</span>
           </div>`
             )
             .join("")
@@ -2667,27 +2702,30 @@ class NextPlatePanel extends HTMLElement {
     return wrapper;
   }
 
-  _fuzzyMatch(needle, haystack) {
-    const n = (needle || "").trim().toLowerCase();
-    const h = (haystack || "").trim().toLowerCase();
-    if (!n) return true;
-    if (h === n) return true;
-    if (h.includes(n)) return true;
-    if (n.includes(h)) return true;
-    const matched = [...n].filter((c) => h.includes(c)).length;
-    return matched >= Math.max(1, Math.ceil(n.length * 0.67));
+  _sameIngredient(a, b) {
+    return (a || "").trim().toLowerCase() === (b || "").trim().toLowerCase();
+  }
+
+  _escapeHtml(value) {
+    return String(value ?? "").replace(
+      /[&<>"']/g,
+      (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch])
+    );
   }
 
   async _writeToTodoList(ingredients) {
     if (!this._hass) return;
-    // Find todo list entities
-    const states = this._hass.states || {};
-    const todoIds = Object.keys(states).filter((id) => id.startsWith("todo."));
-    if (todoIds.length === 0) {
-      console.warn("NextPlate: no todo list entities found");
+    const targetId = this._todoList;
+    // The to-do list is chosen in the integration options; until one is set,
+    // nothing is written (never guess between the user's lists).
+    if (!targetId) {
+      console.warn("NextPlate: no to-do list configured; skipping ingredient sync");
       return;
     }
-    const targetId = todoIds[0];
+    if (!this._hass.states?.[targetId]) {
+      console.warn(`NextPlate: configured to-do list ${targetId} not found`);
+      return;
+    }
     // Collect existing todo items via the todo.get_items service.
     // get_items is a "response only" service: it must be called with
     // returnResponse = true and the entity target passed separately.
@@ -2718,7 +2756,7 @@ class NextPlatePanel extends HTMLElement {
     }
     for (const ingredient of ingredients) {
       const alreadyExists = items.some((item) =>
-        this._fuzzyMatch(ingredient, item.summary || "")
+        this._sameIngredient(ingredient, item.summary || "")
       );
       if (!alreadyExists) {
         try {
@@ -2755,6 +2793,7 @@ class NextPlatePanel extends HTMLElement {
         <h2>${this._t("ingredients")}</h2>
         <button class="clear-btn" id="ingredients-close">×</button>
       </div>
+      <div class="ingredients-hint" id="ingredients-hint"></div>
       <div class="ingredients-list" id="ingredients-list"></div>
       <div class="ingredients-input-row">
         <input type="text" id="ingredients-new" autocomplete="off" placeholder="${this._t("addIngredient")}" />
@@ -2770,11 +2809,26 @@ class NextPlatePanel extends HTMLElement {
     const inputEl = content.querySelector("#ingredients-new");
     const confirmBtn = content.querySelector("#ingredients-confirm");
     const closeBtn = content.querySelector("#ingredients-close");
+    const hintEl = content.querySelector("#ingredients-hint");
+
+    // Warn when no to-do list is selected in the integration options, so the
+    // ticked ingredients are not silently dropped. Refresh the setting first
+    // (it may have changed since the last panel event).
+    const renderTodoHint = () => {
+      hintEl.textContent = this._todoList ? "" : this._t("todoNoList");
+      hintEl.style.display = this._todoList ? "none" : "";
+    };
+    renderTodoHint();
+    this._loadSettings().then(renderTodoHint);
 
     // Persist right away on every change (panel-wide behaviour): closing the
     // popup never discards ingredients that were already added.
     const persist = () =>
       this._setSlotIngredients(dateStr, slot, ingredients.slice());
+
+    // Ingredients that stay saved on the meal but are skipped when writing
+    // to the to-do list (unchecked in the popup).
+    const skipTodo = new Set();
 
     // Take over whatever is typed in the field (used by Enter, the confirm
     // button and by closing, so a typed-but-not-confirmed ingredient is kept).
@@ -2782,25 +2836,48 @@ class NextPlatePanel extends HTMLElement {
       const val = inputEl.value.trim();
       if (!val) return false;
       inputEl.value = "";
-      if (ingredients.some((x) => this._fuzzyMatch(val, x))) return false;
+      if (ingredients.some((x) => this._sameIngredient(val, x))) return false;
       ingredients.push(val);
       renderList();
       return true;
     };
 
-    // Render the ingredient list; the input row is always the last bullet
+    // Render the ingredient list; the input row is always the last bullet.
+    // Each saved ingredient is a checkbox: unchecked = keep it on the meal
+    // but do not write it to the to-do list.
     const renderList = () => {
       listEl.innerHTML = "";
       ingredients.forEach((ing, idx) => {
         const li = document.createElement("li");
-        const label = document.createElement("span");
-        label.textContent = ing;
+        li.className = "ingredient";
+
+        const label = document.createElement("label");
+        label.className = "ingredient-label";
+        const checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        checkbox.checked = !skipTodo.has(ing);
+        checkbox.title = this._t("writeToTodo");
+        checkbox.setAttribute("aria-label", this._t("writeToTodo"));
+        const text = document.createElement("span");
+        text.className = "ingredient-text";
+        text.textContent = ing;
+        label.appendChild(checkbox);
+        label.appendChild(text);
         li.appendChild(label);
+        const syncExcluded = () => {
+          if (checkbox.checked) skipTodo.delete(ing);
+          else skipTodo.add(ing);
+          li.classList.toggle("excluded", !checkbox.checked);
+        };
+        syncExcluded();
+        checkbox.addEventListener("change", syncExcluded);
+
         const removeBtn = document.createElement("button");
         removeBtn.className = "clear-btn";
         removeBtn.title = this._t("delete");
         removeBtn.textContent = "×";
         removeBtn.addEventListener("click", () => {
+          skipTodo.delete(ing);
           ingredients.splice(idx, 1);
           renderList();
           persist();
@@ -2814,12 +2891,13 @@ class NextPlatePanel extends HTMLElement {
       listEl.appendChild(inputLi);
     };
 
-    // Confirm: keep the list, write it to the todo list, then close.
+    // Confirm: keep the list, write the checked entries to the todo list, then close.
     confirmBtn.addEventListener("click", async () => {
       addTyped();
       await persist();
+      const toWrite = ingredients.filter((ing) => !skipTodo.has(ing));
       // The todo list is optional: a failure there must never block saving.
-      Promise.resolve(this._writeToTodoList(ingredients.slice())).catch((err) =>
+      Promise.resolve(this._writeToTodoList(toWrite)).catch((err) =>
         console.error("NextPlate: todo sync failed", err)
       );
       closeDrawer();

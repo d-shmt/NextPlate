@@ -16,6 +16,7 @@ from homeassistant.helpers import config_validation as cv
 from homeassistant.util import dt as dt_util
 
 from .const import (
+    CONF_TODO_LIST,
     DOMAIN,
     LEGACY_SLOT_ALIASES,
     PANEL_ICON,
@@ -58,6 +59,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     hass.data.setdefault(DOMAIN, {})
     hass.data[DOMAIN]["store"] = store
+    hass.data[DOMAIN]["entry"] = entry
+    entry.async_on_unload(entry.add_update_listener(_async_update_listener))
 
     async def handle_set_meal(call: ServiceCall) -> None:
         day: date = call.data.get("date") or dt_util.now().date()
@@ -85,6 +88,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         )
 
     websocket_api.async_register_command(hass, ws_get_meals)
+    websocket_api.async_register_command(hass, ws_get_settings)
     websocket_api.async_register_command(hass, ws_set_persons)
     websocket_api.async_register_command(hass, ws_set_extra_meals)
     websocket_api.async_register_command(hass, ws_get_stash)
@@ -96,6 +100,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True
+
+
+async def _async_update_listener(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """Reload the entry when its options change."""
+    await hass.config_entries.async_reload(entry.entry_id)
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
@@ -170,6 +179,23 @@ async def ws_get_meals(
     """Return all planned meals over WebSocket."""
     store: NextPlateStore = hass.data[DOMAIN]["store"]
     connection.send_result(msg["id"], {"meals": store.get_all_meals()})
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "nextplate/get_settings",
+    }
+)
+@websocket_api.async_response
+async def ws_get_settings(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+) -> None:
+    """Return the user-configurable settings over WebSocket."""
+    entry: ConfigEntry | None = hass.data.get(DOMAIN, {}).get("entry")
+    todo_list = entry.options.get(CONF_TODO_LIST) if entry else None
+    connection.send_result(msg["id"], {"todo_list": todo_list})
 
 
 @websocket_api.websocket_command(

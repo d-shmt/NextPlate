@@ -9,6 +9,7 @@ Fast meal planning for Home Assistant built around one simple workflow: **cook d
 - **Built-in Sidebar Dashboard**: Adds a **NextPlate** panel to the Home Assistant sidebar for quick 7-day planning.
 - **Person-Specific Meals**: Assign a meal to individual household members (Home Assistant `person.*` entities); everyone else gets a prompt for their own meal. No icon on a meal means it applies to the whole household.
 - **Meal Stash**: Frequently used meals are remembered with suggestions, search and drag & drop.
+- **Ingredients & To-Do List**: Keep an ingredient list per meal and write the ticked ingredients to a Home Assistant to-do list of your choice.
 - **Statistics**: Top dishes, weekday/month distribution, people distribution and planning streaks.
 - **Services**: `nextplate.set_meal` and `nextplate.delete_meal` for automations and scripts.
 - **Multilingual**: English, German, Italian, French and Spanish — the panel, config flow and services follow your Home Assistant profile language automatically.
@@ -34,7 +35,11 @@ Open **NextPlate** in the sidebar. You get a rolling 7-day view with a lunch and
 - **Carry-over**: Planning a dinner automatically fills the next day's lunch with the same dish.
 - **Person-specific meals**: While editing a meal, assign it to individual household members. A meal without a person badge applies to the whole household; badges mean it is only for those people. If someone has no meal yet, a `+` offers another meal for exactly the still-uncovered people.
 - **Meal stash**: The clipboard button (top right) opens your saved meals — drag a dish into any slot, click its text to rename it, or remove it with `×`.
+- **Ingredients**: The ingredients button on a meal row opens the ingredient list for that meal. Add ingredients with the input field or `Enter` (saved immediately on the meal). Untick an ingredient to keep it on the meal but skip it when syncing. The confirm button writes the ticked ingredients to the to-do list you configured; duplicates already on that list are skipped. Nothing is written when no list is configured.
 - **Statistics**: The chart button toggles statistics (top dishes, weekday/month distribution, people, streaks).
+
+## Options
+The ingredients feature writes to a Home Assistant `todo.*` list. There is no default list: pick one in **Settings → Devices & Services → NextPlate → Configure** (leave it empty to disable writing to a to-do list). Without a configured list, the ingredient list still works on the meal, but nothing is added to any to-do list.
 
 ## Services
 

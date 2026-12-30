@@ -22,17 +22,19 @@ Home Assistant custom integration for meal planning (lunch/dinner). Repo is dist
 {"meals": {"YYYY-MM-DD": {
   "lunch": "Meal", "dinner": "Meal",
   "lunch_persons": ["person.x"], "dinner_persons": ["person.x"],
-  "lunch_extra": [{"meal": "...", "persons": ["person.x"]}], "dinner_extra": [...]
+  "lunch_extra": [{"meal": "...", "persons": ["person.x"]}], "dinner_extra": [...],
+  "lunch_ingredients": ["..."], "dinner_ingredients": ["..."]
 }}}
 ```
-- `*_persons` and `*_extra` are optional keys, removed when empty (`ws_set_persons` / `ws_set_extra_meals`).
+- `*_persons`, `*_extra` and `*_ingredients` are optional keys, removed when empty (`ws_set_persons` / `ws_set_extra_meals` / `ws_set_ingredients`).
 - Meal stash lives in a separate HA Store (`nextplate_stash`, `{"stash": [...]}` max 60, newest first) via `get_stash`/`set_stash`; the panel migrates the former per-browser localStorage stash on first load, then syncs every change (300 ms debounce, `set_stash` fires `nextplate_updated`).
 - Person IDs are raw `person.*` entity IDs; names/avatars are resolved on the frontend via `hass.states`.
 - Carry-over is a 1:1 copy: setting `dinner` with `carry_over=True` writes the next day's `lunch` with the same meal, person assignment and extras (`_mirror_dinner_to_next_lunch`). Later dinner person/extra changes keep mirroring onto the carried lunch as long as its meal still matches; a manually edited lunch is left alone. Deleting `dinner` with carry-over removes the carried lunch only if meal, persons and extras still match exactly. Deleting a meal also removes its `*_persons`/`*_extra`. Frontend always sends `carry_over = (slot === "dinner")`.
 - Legacy slot values `mittag`/`abend` (<= 0.1.1) are accepted as aliases everywhere (`normalize_slot()` in `const.py`) and stored keys are migrated to `lunch`/`dinner` on load (`NextPlateStore._migrate_legacy_keys`). Don't remove the aliases without a major release.
 
 ## Contract between backend and frontend
-- WS commands: `nextplate/get_meals`, `nextplate/set_persons`, `nextplate/set_extra_meals`, `nextplate/get_stash`, `nextplate/set_stash`.
+- WS commands: `nextplate/get_meals`, `nextplate/get_settings`, `nextplate/set_persons`, `nextplate/set_extra_meals`, `nextplate/get_ingredients`, `nextplate/set_ingredients`, `nextplate/get_stash`, `nextplate/set_stash`.
+- Config entry options (options flow in `config_flow.py`): only `todo_list` — a `todo.*` entity ID the panel writes ticked ingredients to. There is no default: without it `_writeToTodoList` writes nothing. Options changes reload the entry via `entry.add_update_listener`.
 - Services: `nextplate.set_meal`, `nextplate.delete_meal` (both fire the `nextplate_updated` bus event).
 - Entities: `calendar.nextplate` plus `sensor.nextplate_next_meal` (state = next meal name, `unknown` when nothing is planned; attributes `date`, `slot`, `meal`, `persons`, `person_ids`, `extras`, `today`, `tomorrow`). The sensor listens to store updates and re-renders at each slot start (12:00/18:30) so it rolls over without polling.
 - Frontend live-syncs by subscribing to `nextplate_updated` — every write path must fire it, or the UI goes stale.
@@ -40,7 +42,7 @@ Home Assistant custom integration for meal planning (lunch/dinner). Repo is dist
 ## Conventions that differ from defaults
 - **All user-facing text is English source.**
   - `services.yaml` names/descriptions are mirrored in `strings.json` + `translations/en.json` (the file hassfest checks for custom integrations); select options use `translation_key: meal_slot` + a `selector` section.
-  - Panel strings live in the `I18N` dict in `nextplate-panel.js` (`en` is the fallback). Shipped locales: `en`, `de`, `it`, `fr`, `es` — keep all dictionaries key-identical (50 keys) and placeholders intact. Use `_t(key, params)`, never hardcode UI text.
+  - Panel strings live in the `I18N` dict in `nextplate-panel.js` (`en` is the fallback). Shipped locales: `en`, `de`, `it`, `fr`, `es` — keep all dictionaries key-identical (55 keys) and placeholders intact. Use `_t(key, params)`, never hardcode UI text.
   - Plural-sensitive keys are `{one, other}` objects; `_t()` picks the form via `Intl.PluralRules` (`params.n`/`count`/`total`). Lunch/dinner count labels resolve through `lunchWord`/`dinnerWord` at the call site.
   - Dates/months/weekdays follow the Home Assistant profile locale via `_locale()` + `Intl` — never hardcode a locale.
   - Add translations as `translations/<lang>.json` (+ matching `I18N` entry); calendar event labels live in `_SLOT_LABELS` in `calendar.py`. Don't reintroduce hard-coded languages.

@@ -10,6 +10,17 @@
       "already_configured": "NextPlate ist bereits eingerichtet."
     }
   },
+  "options": {
+    "step": {
+      "init": {
+        "title": "NextPlate Optionen",
+        "description": "Wähle die To-do-Liste aus, in die Zutaten beim Bestätigen der Zutaten einer Mahlzeit geschrieben werden. Leer lassen, um das Schreiben in eine To-do-Liste zu deaktivieren.",
+        "data": {
+          "todo_list": "To-do-Liste"
+        }
+      }
+    }
+  },
   "services": {
     "set_meal": {
       "name": "Mahlzeit planen",

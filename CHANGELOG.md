@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.12.0](https://github.com/d-shmt/NextPlate/compare/0.11.18...0.12.0) (2026-12-31)
+
+
+### Features
+
+* choose the ingredient to-do list in the integration options ([#46](https://github.com/d-shmt/NextPlate/issues/46)) ([42530e4](https://github.com/d-shmt/NextPlate/commit/42530e4b8f79935fcf16af33a4305ebd5b6447b5))
+
 ## [0.11.18](https://github.com/d-shmt/NextPlate/compare/0.11.17...0.11.18) (2026-12-28)
 
 

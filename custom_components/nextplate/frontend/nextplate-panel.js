@@ -523,6 +523,26 @@ class NextPlatePanel extends HTMLElement {
     return Date.now() < this._suppressClickUntil;
   }
 
+  // A non-empty value filters the browser's <datalist> down to that single
+  // entry, so while an existing meal is being edited the other saved meals
+  // cannot be picked any more. Clear the text on focus (the old value stays
+  // visible as placeholder) so the whole suggestion list is offered again; on
+  // blur the old value is put back unless something else was typed.
+  // Register this BEFORE any blur handler that saves the value.
+  _clearDatalistFilterOnFocus(input) {
+    let cleared = "";
+    input.addEventListener("focus", () => {
+      if (!input.value.trim()) return;
+      cleared = input.value;
+      input.value = "";
+      input.placeholder = cleared;
+    });
+    input.addEventListener("blur", () => {
+      if (!input.value.trim() && cleared) input.value = cleared;
+      cleared = "";
+    });
+  }
+
   _updateTheme() {
     if (!this.shadowRoot) return;
     const isDark = this._hass?.themes?.darkMode ?? window.matchMedia('(prefers-color-scheme: dark)').matches;
@@ -2437,6 +2457,7 @@ class NextPlatePanel extends HTMLElement {
           e.stopPropagation();
         }
       });
+      this._clearDatalistFilterOnFocus(input);
       input.addEventListener("blur", commit);
       // Do NOT commit on every "input" event: that saved each keystroke
       // ("P", "Pa", "Pas", …) and re-rendered the grid while typing.
@@ -2609,6 +2630,7 @@ class NextPlatePanel extends HTMLElement {
             e.stopPropagation();
           }
         });
+        this._clearDatalistFilterOnFocus(editInput);
         editInput.addEventListener("blur", commit);
         exRow.replaceChild(editInput, exChip);
         requestAnimationFrame(() => {

@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.12.2](https://github.com/d-shmt/NextPlate/compare/0.12.1...0.12.2) (2027-01-02)
+
+
+### Bug Fixes
+
+* a picked suggestion is saved without a second tap ([#50](https://github.com/d-shmt/NextPlate/issues/50)) ([673fd96](https://github.com/d-shmt/NextPlate/commit/673fd9667b5d46ff0b61c531f1f89992c0d73d39))
+
 ## [0.12.1](https://github.com/d-shmt/NextPlate/compare/0.12.0...0.12.1) (2027-01-02)
 
 

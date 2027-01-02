@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.12.1](https://github.com/d-shmt/NextPlate/compare/0.12.0...0.12.1) (2027-01-02)
+
+
+### Bug Fixes
+
+* clear meal text on focus so the suggestion list is not filtered to one meal ([#48](https://github.com/d-shmt/NextPlate/issues/48)) ([33ea8b0](https://github.com/d-shmt/NextPlate/commit/33ea8b0837073084304cb81303f83c1096647d10))
+
 ## [0.12.0](https://github.com/d-shmt/NextPlate/compare/0.11.18...0.12.0) (2026-12-31)
 
 

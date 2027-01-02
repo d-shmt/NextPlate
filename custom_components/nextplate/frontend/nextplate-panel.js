@@ -876,6 +876,14 @@ class NextPlatePanel extends HTMLElement {
     return this._stash;
   }
 
+  // True when the text is exactly one of the saved meal suggestions.
+  // Used to recognise a picked datalist entry (picking does not reliably
+  // fire a "change" event on iOS/Safari).
+  _isSavedMeal(value) {
+    const v = (value || "").trim().toLowerCase();
+    return !!v && this._getHistory().some((m) => m.toLowerCase() === v);
+  }
+
   _readLegacyLocalHistory() {
     try {
       const raw = localStorage.getItem("nextplate_meal_history");
@@ -2465,6 +2473,16 @@ class NextPlatePanel extends HTMLElement {
       // when the field loses focus with a changed value), so a picked meal
       // is still saved immediately.
       input.addEventListener("change", commit);
+      // Picking a datalist suggestion does not always fire "change" (iOS
+      // Safari), which made a second tap necessary. A value that matches a
+      // saved meal exactly counts as picked and is saved right away.
+      input.addEventListener("input", () => {
+        const typed = input.value.trim();
+        if (!typed || typed === lastSaved.trim()) return;
+        if (!this._isSavedMeal(typed)) return;
+        lastSaved = typed;
+        this._saveMeal(dateStr, slot, typed);
+      });
 
       if (autoFocus) {
         requestAnimationFrame(() => {
@@ -2632,6 +2650,14 @@ class NextPlatePanel extends HTMLElement {
         });
         this._clearDatalistFilterOnFocus(editInput);
         editInput.addEventListener("blur", commit);
+        // Picking a suggestion does not always fire "change" (iOS Safari):
+        // an exact match with a saved meal commits right away.
+        editInput.addEventListener("input", () => {
+          const typed = editInput.value.trim();
+          if (!typed || typed === extra.meal.trim()) return;
+          if (!this._isSavedMeal(typed)) return;
+          commit();
+        });
         exRow.replaceChild(editInput, exChip);
         requestAnimationFrame(() => {
           editInput.focus();
@@ -2695,6 +2721,14 @@ class NextPlatePanel extends HTMLElement {
         }
       });
       extraInput.addEventListener("blur", commitExtra);
+      // Picking a suggestion does not always fire "change" (iOS Safari):
+      // an exact match with a saved meal commits right away.
+      extraInput.addEventListener("input", () => {
+        const typed = extraInput.value.trim();
+        if (!typed) return;
+        if (!this._isSavedMeal(typed)) return;
+        commitExtra();
+      });
       extraRow.appendChild(extraInput);
       if (pendingPersons.length > 0) {
         const badges = document.createElement("span");
